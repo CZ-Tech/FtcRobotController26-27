@@ -57,6 +57,7 @@ public class Globals {
     public static DcMotor.Direction RightFrontMotoDirection = DcMotor.Direction.REVERSE;
     public static DcMotor.Direction LeftBackMotorDirection = DcMotor.Direction.FORWARD;
     public static DcMotor.Direction RightBackMotorDirection = DcMotor.Direction.REVERSE;
+    public static DcMotorSimple.Direction TransferMotorDirection = DcMotorSimple.Direction.FORWARD;
 
     public static double TURN_GAIN = 0.0005;
     public static double STEER_GAIN = 0.02;

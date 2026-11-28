@@ -18,10 +18,15 @@ import org.firstinspires.ftc.teamcode.common.util.Param;
 import java.util.Objects;
 
 public class Shooter implements SubsystemLifecycle {
+    public static final double SHOOT_POWER = 1.0;
+    public static final double TRANSFER_POWER = 1.0;
+    public static final long TRANSFER_PRE_SHOOT_MS = 500L;
 
     private final DcMotorEx leftShooterItself;
     private final DcMotorEx rightShooterItself;
     private final DcMotorEx transferItself;
+    private final Object transferLock = new Object();
+    private long transferEpoch = 0;
     private boolean isRunning = false;
 
     private boolean transferIsRunning = false;
@@ -44,7 +49,11 @@ public class Shooter implements SubsystemLifecycle {
 
         updatePIDF();
 
-        transferItself = robot.hardwareMap.get(DcMotorEx.class, Globals.transfer);
+        transferItself = Objects.requireNonNull(
+                robot.hardwareMap.get(DcMotorEx.class, Globals.transfer),
+                "Transfer motor is missing: " + Globals.transfer);
+        transferItself.setPower(0);
+        transferItself.setDirection(Globals.TransferMotorDirection);
 
         leftShooterItself.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         leftShooterItself.setMotorEnable();
@@ -101,22 +110,57 @@ public class Shooter implements SubsystemLifecycle {
 
 
     @RemoteCommand
+    public void shoot() throws InterruptedException {
+        CommandTasks.checkCancelled();
+        setPower(SHOOT_POWER);
+        final long token;
+        synchronized (transferLock) {
+            token = ++transferEpoch;
+            transferIsRunning = true;
+            transferItself.setPower(TRANSFER_POWER);
+        }
+        try {
+            Thread.sleep(TRANSFER_PRE_SHOOT_MS);
+        } finally {
+            if (!CommandTasks.isCancelled()) {
+                synchronized (transferLock) {
+                    if (transferEpoch == token) {
+                        transferIsRunning = false;
+                        transferItself.setPower(0);
+                    }
+                }
+            }
+        }
+    }
+
+    @RemoteCommand
     public void startTransfer() {
         CommandTasks.checkCancelled();
-        transferItself.setPower(1);
+        synchronized (transferLock) {
+            transferEpoch++;
+            transferIsRunning = true;
+            transferItself.setPower(TRANSFER_POWER);
+        }
     }
 
     @RemoteCommand
     public void stopTransfer() {
         CommandTasks.checkCancelled();
-        transferItself.setPower(0);
+        synchronized (transferLock) {
+            transferEpoch++;
+            transferIsRunning = false;
+            transferItself.setPower(0);
+        }
     }
 
     @RemoteCommand
     public void setTransferVelocity(@Param("transferRPM") double transferRPM) {
         CommandTasks.checkCancelled();
-        transferIsRunning = true;
-        transferItself.setVelocity(transferRPM / 60.0 * COUNTS_PER_MOTOR_REV);
+        synchronized (transferLock) {
+            transferEpoch++;
+            transferIsRunning = true;
+            transferItself.setVelocity(transferRPM / 60.0 * COUNTS_PER_MOTOR_REV);
+        }
     }
     /** Always stop the motor on OpMode shutdown, including after plain direct calls. */
     @Override
