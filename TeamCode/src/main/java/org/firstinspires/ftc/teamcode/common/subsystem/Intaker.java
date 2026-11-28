@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.common.subsystem;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import org.firstinspires.ftc.teamcode.common.Globals;
 import org.firstinspires.ftc.teamcode.common.Robot;
 import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
@@ -21,7 +20,7 @@ public class Intaker implements SubsystemLifecycle {
                 robot.hardwareMap.get(DcMotorEx.class, Globals.intaker),
                 "Intaker motor is missing: " + Globals.intaker);
         setIntakePower(0);
-        intakerItself.setDirection(DcMotorSimple.Direction.FORWARD);
+        intakerItself.setDirection(Globals.IntakerMotorDirection);
     }
 
     @RemoteCommand

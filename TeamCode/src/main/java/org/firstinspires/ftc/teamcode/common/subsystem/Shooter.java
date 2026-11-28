@@ -7,7 +7,6 @@ import static org.firstinspires.ftc.teamcode.common.Globals.ShooterP;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
 import org.firstinspires.ftc.teamcode.common.Globals;
@@ -46,7 +45,7 @@ public class Shooter implements SubsystemLifecycle {
                 robot.hardwareMap.get(DcMotorEx.class, Globals.rightShooter),
                 "RightShooter motor is missing: " + Globals.rightShooter);
         rightShooterItself.setPower(0);
-        rightShooterItself.setDirection(DcMotorSimple.Direction.FORWARD);
+        rightShooterItself.setDirection(Globals.ShooterMotorDirection);
 
         updatePIDF();
 

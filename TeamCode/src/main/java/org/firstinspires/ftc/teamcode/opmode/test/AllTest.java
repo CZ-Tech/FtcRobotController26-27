@@ -54,9 +54,9 @@ public class AllTest extends LinearOpMode {
         entries.add(bind("B (Circle)", "RightBack", Globals.RightBackMotor,
                 Globals.RightBackMotorDirection, () -> gamepad1.b));
         entries.add(bind("Dpad Up", "Intaker", Globals.intaker,
-                DcMotorSimple.Direction.FORWARD, () -> gamepad1.dpad_up));
+                Globals.IntakerMotorDirection, () -> gamepad1.dpad_up));
         entries.add(bind("Dpad Left", "Shooter", Globals.rightShooter,
-                DcMotorSimple.Direction.FORWARD, () -> gamepad1.dpad_left));
+                Globals.ShooterMotorDirection, () -> gamepad1.dpad_left));
         entries.add(bind("Dpad Right", "Transfer", Globals.transfer,
                 Globals.TransferMotorDirection, () -> gamepad1.dpad_right));
 
