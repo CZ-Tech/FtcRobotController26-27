@@ -19,7 +19,7 @@ the SDK sample-copying instructions below remain useful when adding new OpModes.
   subsystem field). Write direct subsystem calls, `Thread.sleep(...)`, conditions and
   interruptible polling loops. Calls to other aggregate methods stay on the same thread.
   For example, `auto.shoot(rpm, spinupMillis, feedMillis)` directly spins up, sleeps,
-  opens the valve, sleeps, then closes/stops. `intaker.setIntakerPower(power, time)` now
+  then stops. `intaker.setIntakerPower(power, time)` now
   waits synchronously and stops before returning; direct OpMode callers must not use a
   timed/blocking method on the path loop if they want movement to continue.
 - One waypoint's `commands` list runs in order on one task thread. Different waypoints

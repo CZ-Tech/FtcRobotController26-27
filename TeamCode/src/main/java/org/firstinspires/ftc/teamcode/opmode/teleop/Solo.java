@@ -91,8 +91,6 @@ public class Solo extends RobotLinearOpMode {
                         ShooterOn = true;
                     }
                 }
-                if (gamepad1.dpadLeftWasPressed()) robot.subsystem.shooter.setValveOpen();
-                if (gamepad1.dpadRightWasPressed()) robot.subsystem.shooter.setValveClose();
 
                 //控制飞轮版本的transfer
                 if (gamepad1.leftBumperWasPressed()){

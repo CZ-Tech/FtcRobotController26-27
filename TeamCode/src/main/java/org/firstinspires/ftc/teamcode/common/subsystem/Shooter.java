@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
-import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.teamcode.common.Globals;
 import org.firstinspires.ftc.teamcode.common.Robot;
@@ -21,15 +20,13 @@ import java.util.Objects;
 public class Shooter implements SubsystemLifecycle {
 
     private final DcMotorEx leftShooterItself;
-    private final DcMotorEx rightShooterItself;    private final DcMotorEx transferItself;
-    private final ServoImplEx valveItself;
+    private final DcMotorEx rightShooterItself;
+    private final DcMotorEx transferItself;
     private boolean isRunning = false;
 
     private boolean transferIsRunning = false;
     static final double COUNTS_PER_MOTOR_REV = 28.0;
     public double r = 0;
-    public volatile double valveOpenDegree = 0.736;//计算公式：(目标位置 - 最小值) / 最大值),最小值500，最大值2500。下一行的同理。分别为挡板打开（发射），与关闭（阻止发射）
-    public volatile double valveCloseDegree = 0.166;
 
     public Shooter(Robot robot) {
         leftShooterItself = Objects.requireNonNull(
@@ -47,11 +44,7 @@ public class Shooter implements SubsystemLifecycle {
 
         updatePIDF();
 
-        valveItself = Objects.requireNonNull(
-                robot.hardwareMap.get(ServoImplEx.class, Globals.valve),
-                "Shooter motor is missing: " + Globals.valve);
-
-        transferItself = robot.hardwareMap.get(DcMotorEx.class,Globals.transfer);
+        transferItself = robot.hardwareMap.get(DcMotorEx.class, Globals.transfer);
 
         leftShooterItself.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         leftShooterItself.setMotorEnable();
@@ -82,25 +75,6 @@ public class Shooter implements SubsystemLifecycle {
         isRunning = true;
         leftShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
         rightShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
-    }
-
-    /** Valve and motor calls are independent ordinary Java operations. */
-    @RemoteCommand
-    public void setValvePos(@Param("n") double n) {
-        CommandTasks.checkCancelled();
-        valveItself.setPosition(n);
-    }
-
-    @RemoteCommand
-    public void setValveOpen() {
-        CommandTasks.checkCancelled();
-        valveItself.setPosition(valveOpenDegree);
-    }
-
-    @RemoteCommand
-    public void setValveClose() {
-        CommandTasks.checkCancelled();
-        valveItself.setPosition(valveCloseDegree);
     }
 
     @RemoteCommand
@@ -148,9 +122,6 @@ public class Shooter implements SubsystemLifecycle {
     @Override
     public void onShutdown() {
         try { setPower(0); }
-        finally {
-            try { stopTransfer(); }
-            finally { setValveClose(); }
-        }
+        finally { stopTransfer(); }
     }
 }

@@ -24,7 +24,7 @@ public final class AutoCommands {
         Thread.sleep(millis);
     }
 
-    /** Example aggregate: spin up, feed for a bounded time, then close and stop. */
+    /** Example aggregate: spin up, wait for a bounded time, then stop. */
     @RemoteCommand
     public void shoot(@Param("rpm") double rpm,
                       @Param("spinupMillis") long spinupMillis,
@@ -32,16 +32,13 @@ public final class AutoCommands {
         if (!Double.isFinite(rpm) || rpm < 0 || spinupMillis < 0 || feedMillis < 0) {
             throw new IllegalArgumentException("rpm and durations must be finite/non-negative");
         }
-        shooter.setValveClose();
         try {
             shooter.setTargetVelocity(rpm);
             Thread.sleep(spinupMillis);
-            shooter.setValveOpen();
             Thread.sleep(feedMillis);
         } finally {
             if (!CommandTasks.isCancelled()) {
-                try { shooter.setValveClose(); }
-                finally { shooter.stopShooter(); }
+                shooter.stopShooter();
             }
         }
     }
@@ -53,7 +50,7 @@ public final class AutoCommands {
         cancelWork.run();
         try { intaker.intakerArmStop(); }
         finally {
-            try { shooter.setValveClose(); }
+            try { shooter.stopTransfer(); }
             finally { shooter.stopShooter(); }
         }
     }
