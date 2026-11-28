@@ -126,15 +126,20 @@ public class Shooter implements SubsystemLifecycle {
     }
 
 
-    public void startTransfer(){
+    @RemoteCommand
+    public void startTransfer() {
+        CommandTasks.checkCancelled();
         transferItself.setPower(1);
     }
 
-    public void stopTransfer(){
+    @RemoteCommand
+    public void stopTransfer() {
+        CommandTasks.checkCancelled();
         transferItself.setPower(0);
     }
 
-    public void setTransferVelocity(@Param("power")double transferRPM) {
+    @RemoteCommand
+    public void setTransferVelocity(@Param("transferRPM") double transferRPM) {
         CommandTasks.checkCancelled();
         transferIsRunning = true;
         transferItself.setVelocity(transferRPM / 60.0 * COUNTS_PER_MOTOR_REV);
@@ -143,6 +148,9 @@ public class Shooter implements SubsystemLifecycle {
     @Override
     public void onShutdown() {
         try { setPower(0); }
-        finally { setValveClose(); }
+        finally {
+            try { stopTransfer(); }
+            finally { setValveClose(); }
+        }
     }
 }
