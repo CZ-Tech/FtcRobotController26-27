@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmode.teleop;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -20,8 +21,11 @@ import org.firstinspires.ftc.teamcode.common.subsystem.Shooter;
 @TeleOp(name = "Solo", group = "TeleOp")
 public class Solo extends RobotLinearOpMode {
     private static final double WHEEL_TEST_POWER = 0.25;
+    private static final double SHOOTER_POWER_ADJUST_RATE = 0.1; // 每秒调节量
 
     private boolean ShooterOn = false;
+    private double shooterPower = Shooter.SHOOT_POWER;
+    private long lastLoopNs = 0;
 
     @Override
     protected void runRobotOpMode() {
@@ -44,34 +48,25 @@ public class Solo extends RobotLinearOpMode {
 
 
             waitForStart();
+            lastLoopNs = System.nanoTime();
             //shooter保持开启
 
             runWhileActive(() -> {
                 /*
                     键位表
-                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │    右Bumper     │  右Trigger  │ dpad up&down │ Options+Share
-                    ────┼─────────┼────────────────┼───────────────┼────────────────┼─────────────────┼─────────────┼──────────────┼──────────────
-                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ puller store/down│ 按住intaker │ 升或者降puller │  重置车头朝向
+                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │    右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
+                    ────┼─────────┼────────────────┼───────────────┼────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
+                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ puller store/down│ 按住intaker │ 调发射功率(±0.1/s)│  重置车头朝向
                  */
+                long nowNs = System.nanoTime();
+                double dtSec = (nowNs - lastLoopNs) / 1_000_000_000.0;
+                lastLoopNs = nowNs;
+
                 if ((gamepad1.options && gamepad1.shareWasPressed()) || (gamepad1.optionsWasPressed() && gamepad1.share)){
                     robot.odoDrivetrain.resetYaw();
                 }
 
                 //Puller与Intake控制
-                int current = robot.subsystem.puller.getPullerState();
-                int next = current;
-
-                if (gamepad1.dpadUpWasPressed() && current < Puller.STATE_UP) {
-                    next = current + 1;
-                }
-                if (gamepad1.dpadDownWasPressed() && current > Puller.STATE_DOWN) {
-                    next = current - 1;
-                }
-
-                if (next != current) {
-                    robot.subsystem.puller.setState(next);
-                }
-
                 if (gamepad1.rightBumperWasPressed()) {
                     if (robot.subsystem.puller.getPullerState() == Puller.STATE_DOWN) {
                         robot.subsystem.puller.store();
@@ -87,6 +82,17 @@ public class Solo extends RobotLinearOpMode {
                     robot.subsystem.intaker.intakerArmStop();
                 }
 
+                //通过dpad up/down调节发射功率（每秒±0.1）
+                double prevShooterPower = shooterPower;
+                if (gamepad1.dpad_up && !gamepad1.dpad_down) {
+                    shooterPower = Range.clip(shooterPower + SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
+                } else if (gamepad1.dpad_down && !gamepad1.dpad_up) {
+                    shooterPower = Range.clip(shooterPower - SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
+                }
+                if (ShooterOn && shooterPower != prevShooterPower) {
+                    robot.subsystem.shooter.setPower(shooterPower);
+                }
+
                 //Shooter控制：LB只开关预热，LT执行shoot()（开shooter+转500ms transfer）
                 if (gamepad1.leftBumperWasPressed()){
                     if (ShooterOn) {
@@ -94,12 +100,12 @@ public class Solo extends RobotLinearOpMode {
                         ShooterOn = false;
                     }
                     else {
-                        robot.subsystem.shooter.setPower(Shooter.SHOOT_POWER);
+                        robot.subsystem.shooter.setPower(shooterPower);
                         ShooterOn = true;
                     }
                 }
                 if (gamepad1.leftTriggerWasPressed()){
-                    robot.subsystem.shooter.shoot();
+                    robot.subsystem.shooter.shoot(shooterPower);
                     ShooterOn = true;
                 }
 
@@ -128,6 +134,8 @@ public class Solo extends RobotLinearOpMode {
                 telemetry.addData("X (in)", "%.2f", pose.getX(DistanceUnit.INCH));
                 telemetry.addData("Y (in)", "%.2f", pose.getY(DistanceUnit.INCH));
                 telemetry.addData("Heading", "%.1f°", pose.getHeading(AngleUnit.DEGREES));
+                telemetry.addData("Shooter Power", "%.2f (%s)", shooterPower, ShooterOn ? "ON" : "OFF");
+                telemetry.addData("Shooter RPM", "%.0f", robot.subsystem.shooter.getMotorRPM());
                 telemetry.addData("Axial", "%.2f", axial);
                 telemetry.addData("Lateral", "%.2f", lateral);
                 telemetry.addData("Yaw", "%.2f", yaw);

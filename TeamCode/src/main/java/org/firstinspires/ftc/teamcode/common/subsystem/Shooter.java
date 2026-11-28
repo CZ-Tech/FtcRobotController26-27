@@ -102,8 +102,13 @@ public class Shooter implements SubsystemLifecycle {
 
     @RemoteCommand
     public void shoot() {
+        shoot(SHOOT_POWER);
+    }
+
+    @RemoteCommand
+    public void shoot(@Param("power") double power) {
         CommandTasks.checkCancelled();
-        setPower(SHOOT_POWER);
+        setPower(power);
         final long token;
         synchronized (transferLock) {
             if (isShutdown) return;
