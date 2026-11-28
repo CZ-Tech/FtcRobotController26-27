@@ -16,6 +16,9 @@ import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
 import org.firstinspires.ftc.teamcode.common.util.Param;
 
 import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class Shooter implements SubsystemLifecycle {
     public static final double SHOOT_POWER = 1.0;
@@ -26,7 +29,13 @@ public class Shooter implements SubsystemLifecycle {
     private final DcMotorEx rightShooterItself;
     private final DcMotorEx transferItself;
     private final Object transferLock = new Object();
+    private final ScheduledExecutorService transferScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread thread = new Thread(r, "Shooter-TransferTimer");
+        thread.setDaemon(true);
+        return thread;
+    });
     private long transferEpoch = 0;
+    private boolean isShutdown = false;
     private boolean isRunning = false;
 
     private boolean transferIsRunning = false;
@@ -110,26 +119,23 @@ public class Shooter implements SubsystemLifecycle {
 
 
     @RemoteCommand
-    public void shoot() throws InterruptedException {
+    public void shoot() {
         CommandTasks.checkCancelled();
         setPower(SHOOT_POWER);
         final long token;
         synchronized (transferLock) {
+            if (isShutdown) return;
             token = ++transferEpoch;
             transferIsRunning = true;
             transferItself.setPower(TRANSFER_POWER);
-        }
-        try {
-            Thread.sleep(TRANSFER_PRE_SHOOT_MS);
-        } finally {
-            if (!CommandTasks.isCancelled()) {
+            transferScheduler.schedule(() -> {
                 synchronized (transferLock) {
-                    if (transferEpoch == token) {
+                    if (!isShutdown && transferEpoch == token) {
                         transferIsRunning = false;
                         transferItself.setPower(0);
                     }
                 }
-            }
+            }, TRANSFER_PRE_SHOOT_MS, TimeUnit.MILLISECONDS);
         }
     }
 
@@ -165,6 +171,11 @@ public class Shooter implements SubsystemLifecycle {
     /** Always stop the motor on OpMode shutdown, including after plain direct calls. */
     @Override
     public void onShutdown() {
+        synchronized (transferLock) {
+            isShutdown = true;
+            transferEpoch++;
+        }
+        transferScheduler.shutdownNow();
         try { setPower(0); }
         finally { stopTransfer(); }
     }
