@@ -48,11 +48,10 @@ public class Solo extends RobotLinearOpMode {
 
             runWhileActive(() -> {
                 /*
-                FIXME
                     键位表
-                    键位 │ 左右遥杆 │     左Bumper     │   右Bumper   │ 左Trigger │  dpadup&down
-                    ────┼─────────┼─────────────────┼──────────────┼───────────┼──────────────
-                    指令 │ 移动机器 │控制transfer（飞轮）│  控制intaker  │控制shooter│ 升或者降puller
+                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │  右Bumper  │ dpad up&down │ Options+Share
+                    ────┼─────────┼────────────────┼───────────────┼────────────────┼────────────┼──────────────┼──────────────
+                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ 按住intaker │ 升或者降puller │  重置车头朝向
                  */
                 if ((gamepad1.options && gamepad1.shareWasPressed()) || (gamepad1.optionsWasPressed() && gamepad1.share)){
                     robot.odoDrivetrain.resetYaw();
@@ -80,23 +79,27 @@ public class Solo extends RobotLinearOpMode {
                     robot.subsystem.intaker.intakerArmStop();
                 }
 
-                //Shooter控制
-                if (gamepad1.leftTriggerWasPressed()){
+                //Shooter控制：LB只开关预热，LT执行shoot()（开shooter+转500ms transfer）
+                if (gamepad1.leftBumperWasPressed()){
                     if (ShooterOn) {
                         robot.subsystem.shooter.stopShooter();
                         ShooterOn = false;
                     }
                     else {
-                        robot.subsystem.shooter.shoot();
+                        robot.subsystem.shooter.setPower(Shooter.SHOOT_POWER);
                         ShooterOn = true;
                     }
                 }
+                if (gamepad1.leftTriggerWasPressed()){
+                    robot.subsystem.shooter.shoot();
+                    ShooterOn = true;
+                }
 
-                //控制飞轮版本的transfer
-                if (gamepad1.leftBumperWasPressed()){
+                //手动控制飞轮版本的transfer：按住Triangle开，松开停
+                if (gamepad1.triangleWasPressed()){
                     robot.subsystem.shooter.startTransfer();
                 }
-                if (gamepad1.leftBumperWasReleased()){
+                if (gamepad1.triangleWasReleased()){
                     robot.subsystem.shooter.stopTransfer();
                 }
 
