@@ -87,7 +87,7 @@ public class Solo extends RobotLinearOpMode {
                         ShooterOn = false;
                     }
                     else {
-                        robot.subsystem.shooter.setTargetVelocity(6000);
+                        robot.subsystem.shooter.shoot();
                         ShooterOn = true;
                     }
                 }
