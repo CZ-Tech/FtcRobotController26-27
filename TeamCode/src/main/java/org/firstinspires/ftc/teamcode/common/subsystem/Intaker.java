@@ -11,6 +11,8 @@ import java.util.Objects;
 
 /** Intake hardware with ordinary synchronous methods; command entry owns the worker. */
 public class Intaker implements SubsystemLifecycle {
+    public static final double INTAKE_POWER = 1.0;
+
     private final DcMotorEx intakerItself;
     private boolean isRunning = false;
     static final double COUNTS_PER_MOTOR_REV = 28.0;
@@ -52,7 +54,7 @@ public class Intaker implements SubsystemLifecycle {
     public void intakerIn(@Param("power") double power) { setIntakePower(power); }
 
     @RemoteCommand
-    public void intakerIn() { intakerIn(1); }
+    public void intakerIn() { intakerIn(INTAKE_POWER); }
 
     @RemoteCommand
     public void intakerArmStop() { setIntakePower(0); }

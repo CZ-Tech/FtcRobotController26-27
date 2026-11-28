@@ -49,9 +49,9 @@ public class Solo extends RobotLinearOpMode {
             runWhileActive(() -> {
                 /*
                     键位表
-                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │  右Bumper  │ dpad up&down │ Options+Share
-                    ────┼─────────┼────────────────┼───────────────┼────────────────┼────────────┼──────────────┼──────────────
-                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ 按住intaker │ 升或者降puller │  重置车头朝向
+                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │    右Bumper     │  右Trigger  │ dpad up&down │ Options+Share
+                    ────┼─────────┼────────────────┼───────────────┼────────────────┼─────────────────┼─────────────┼──────────────┼──────────────
+                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ puller store/down│ 按住intaker │ 升或者降puller │  重置车头朝向
                  */
                 if ((gamepad1.options && gamepad1.shareWasPressed()) || (gamepad1.optionsWasPressed() && gamepad1.share)){
                     robot.odoDrivetrain.resetYaw();
@@ -72,10 +72,18 @@ public class Solo extends RobotLinearOpMode {
                     robot.subsystem.puller.setState(next);
                 }
 
-                if (gamepad1.rightBumperWasPressed()){
+                if (gamepad1.rightBumperWasPressed()) {
+                    if (robot.subsystem.puller.getPullerState() == Puller.STATE_DOWN) {
+                        robot.subsystem.puller.store();
+                    } else {
+                        robot.subsystem.puller.down();
+                    }
+                }
+
+                if (gamepad1.rightTriggerWasPressed()) {
                     robot.subsystem.intaker.intakerIn();
                 }
-                if (gamepad1.rightBumperWasReleased()) {
+                if (gamepad1.rightTriggerWasReleased()) {
                     robot.subsystem.intaker.intakerArmStop();
                 }
 

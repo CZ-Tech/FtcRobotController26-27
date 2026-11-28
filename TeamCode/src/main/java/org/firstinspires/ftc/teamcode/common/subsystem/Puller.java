@@ -33,6 +33,7 @@ public class Puller implements SubsystemLifecycle {
     public Puller(@NonNull Robot robot) {
         leftKickerServo = robot.hardwareMap.get(ServoImplEx.class, Globals.leftPullerServo);
         rightKickerServo = robot.hardwareMap.get(ServoImplEx.class, Globals.rightPullerServo);
+        store();
     }
 
     @RemoteCommand
