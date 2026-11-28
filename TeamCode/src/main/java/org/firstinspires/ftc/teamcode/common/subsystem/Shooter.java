@@ -26,6 +26,8 @@ public class Shooter implements SubsystemLifecycle {
 
     private final DcMotorEx rightShooterItself;
     private final DcMotorEx transferItself;
+    private volatile DcMotor.RunMode shooterMode;
+    private DcMotor.RunMode transferMode;
     private final Object transferLock = new Object();
     private final ScheduledExecutorService transferScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "Shooter-TransferTimer");
@@ -44,20 +46,36 @@ public class Shooter implements SubsystemLifecycle {
         rightShooterItself = Objects.requireNonNull(
                 robot.hardwareMap.get(DcMotorEx.class, Globals.rightShooter),
                 "RightShooter motor is missing: " + Globals.rightShooter);
-        rightShooterItself.setPower(0);
         rightShooterItself.setDirection(Globals.ShooterMotorDirection);
+        rightShooterItself.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooterMode = DcMotor.RunMode.RUN_WITHOUT_ENCODER;
+        rightShooterItself.setPower(0);
+        rightShooterItself.setMotorEnable();
+        rightShooterItself.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         updatePIDF();
 
         transferItself = Objects.requireNonNull(
                 robot.hardwareMap.get(DcMotorEx.class, Globals.transfer),
                 "Transfer motor is missing: " + Globals.transfer);
-        transferItself.setPower(0);
         transferItself.setDirection(Globals.TransferMotorDirection);
+        transferItself.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        transferMode = DcMotor.RunMode.RUN_WITHOUT_ENCODER;
+        transferItself.setPower(0);
+    }
 
-        rightShooterItself.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        rightShooterItself.setMotorEnable();
-        rightShooterItself.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+    private void setShooterMode(DcMotor.RunMode mode) {
+        if (shooterMode != mode) {
+            rightShooterItself.setMode(mode);
+            shooterMode = mode;
+        }
+    }
+
+    private void setTransferMode(DcMotor.RunMode mode) {
+        if (transferMode != mode) {
+            transferItself.setMode(mode);
+            transferMode = mode;
+        }
     }
 
     @RemoteCommand
@@ -68,8 +86,9 @@ public class Shooter implements SubsystemLifecycle {
     }
 
     @RemoteCommand
-    public void setPower(@Param("power") double power){
+    public void setPower(@Param("power") double power) {
         CommandTasks.checkCancelled();
+        setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         rightShooterItself.setPower(power);
     }
 
@@ -77,6 +96,7 @@ public class Shooter implements SubsystemLifecycle {
     public void setTargetVelocity(@Param("shooterRPM") double shooterRPM) {
         CommandTasks.checkCancelled();
         isRunning = true;
+        setShooterMode(DcMotor.RunMode.RUN_USING_ENCODER);
         rightShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
     }
 
@@ -114,11 +134,13 @@ public class Shooter implements SubsystemLifecycle {
             if (isShutdown) return;
             token = ++transferEpoch;
             transferIsRunning = true;
+            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             transferItself.setPower(TRANSFER_POWER);
             transferScheduler.schedule(() -> {
                 synchronized (transferLock) {
                     if (!isShutdown && transferEpoch == token) {
                         transferIsRunning = false;
+                        setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                         transferItself.setPower(0);
                     }
                 }
@@ -132,6 +154,7 @@ public class Shooter implements SubsystemLifecycle {
         synchronized (transferLock) {
             transferEpoch++;
             transferIsRunning = true;
+            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             transferItself.setPower(TRANSFER_POWER);
         }
     }
@@ -142,6 +165,7 @@ public class Shooter implements SubsystemLifecycle {
         synchronized (transferLock) {
             transferEpoch++;
             transferIsRunning = false;
+            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             transferItself.setPower(0);
         }
     }
@@ -152,6 +176,7 @@ public class Shooter implements SubsystemLifecycle {
         synchronized (transferLock) {
             transferEpoch++;
             transferIsRunning = true;
+            setTransferMode(DcMotor.RunMode.RUN_USING_ENCODER);
             transferItself.setVelocity(transferRPM / 60.0 * COUNTS_PER_MOTOR_REV);
         }
     }
