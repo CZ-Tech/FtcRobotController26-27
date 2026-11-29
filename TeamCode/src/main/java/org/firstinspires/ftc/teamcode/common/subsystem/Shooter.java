@@ -20,7 +20,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class Shooter implements SubsystemLifecycle {
-    public static final double SHOOT_POWER = 1.0;
+    public static final double SHOOT_POWER = 0.935;
     public static final double TRANSFER_POWER = 1.0;
     public static final long TRANSFER_PRE_SHOOT_MS = 500L;
 
@@ -28,6 +28,9 @@ public class Shooter implements SubsystemLifecycle {
     private final DcMotorEx transferItself;
     private volatile DcMotor.RunMode shooterMode;
     private DcMotor.RunMode transferMode;
+
+    private Robot robot;
+
     private final Object transferLock = new Object();
     private final ScheduledExecutorService transferScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "Shooter-TransferTimer");
@@ -52,6 +55,8 @@ public class Shooter implements SubsystemLifecycle {
         rightShooterItself.setPower(0);
         rightShooterItself.setMotorEnable();
         rightShooterItself.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        this.robot = robot;
 
         updatePIDF();
 
@@ -136,15 +141,28 @@ public class Shooter implements SubsystemLifecycle {
             transferIsRunning = true;
             setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             transferItself.setPower(TRANSFER_POWER);
+            robot.subsystem.intaker.intakerIn();
             transferScheduler.schedule(() -> {
                 synchronized (transferLock) {
                     if (!isShutdown && transferEpoch == token) {
                         transferIsRunning = false;
                         setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                         transferItself.setPower(0);
+                        robot.subsystem.intaker.intakerArmStop();
                     }
                 }
             }, TRANSFER_PRE_SHOOT_MS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    @RemoteCommand
+    public void setTransferPower(@Param("power") double power) {
+        CommandTasks.checkCancelled();
+        synchronized (transferLock) {
+            transferEpoch++;
+            transferIsRunning = power != 0;
+            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            transferItself.setPower(power);
         }
     }
 
@@ -156,6 +174,7 @@ public class Shooter implements SubsystemLifecycle {
             transferIsRunning = true;
             setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             transferItself.setPower(TRANSFER_POWER);
+            robot.subsystem.intaker.intakerIn();
         }
     }
 
@@ -167,6 +186,7 @@ public class Shooter implements SubsystemLifecycle {
             transferIsRunning = false;
             setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             transferItself.setPower(0);
+            robot.subsystem.intaker.intakerArmStop();
         }
     }
 
