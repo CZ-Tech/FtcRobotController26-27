@@ -15,10 +15,10 @@ public class Puller implements SubsystemLifecycle {
     private static final double SERVO_MIN = 500.0;
     private static final double SERVO_MAX = 2500.0;
 
-    private static final double LEFT_DOWN = 0.0196;
-    private static final double RIGHT_DOWN = 0.736;
-    private static final double LEFT_UP = 0.4136;
-    private static final double RIGHT_UP = 0.338;
+    private static final double LEFT_DOWN = 0.456;
+    private static final double RIGHT_DOWN = 0.544;
+    private static final double LEFT_UP = 0.3136;
+    private static final double RIGHT_UP = 0.438;
     private static final double LEFT_STORE = 1;
     private static final double RIGHT_STORE = 0;
 
