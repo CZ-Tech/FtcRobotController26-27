@@ -291,7 +291,7 @@ public class SplineTracker implements SplineTrajectoryLoader.MotionDriver {
                     + " brakeFilterTauS=" + Globals.Auto.BRAKE_FILTER_TAU_S
                     + " captureDistanceIn=" + Globals.Auto.STOP_CAPTURE_DISTANCE_IN
                     + " captureSpeedInS=" + Globals.Auto.STOP_CAPTURE_ENTRY_SPEED_IN_S
-                    + " projectionLimitIn=" + SplineController.MAX_PROJECTION_TANGENT_ERROR_IN
+                    + " projectionLimitIn=" + Globals.Auto.PROJECTION_MAX_TANGENT_ERROR_IN
                     + " crossPID=(" + Globals.Auto.K_CROSS_P + "," + Globals.Auto.K_CROSS_I
                     + "," + Globals.Auto.K_CROSS_D + ") debug=" + Globals.DEBUG);
         }
@@ -328,6 +328,8 @@ public class SplineTracker implements SplineTrajectoryLoader.MotionDriver {
         tuning.stopSpeedThresholdInS = Globals.Auto.STOP_SPEED_THRESHOLD_IN_S;
         tuning.endUThreshold = Globals.Auto.END_U_THRESHOLD;
         tuning.passMaxCrossErrorIn = Globals.Auto.PASS_MAX_CROSS_ERROR_IN;
+        tuning.projectionMaxTangentErrorIn = Globals.Auto.PROJECTION_MAX_TANGENT_ERROR_IN;
+        tuning.stopOvershootToleranceIn = Globals.Auto.STOP_OVERSHOOT_TOLERANCE_IN;
         tuning.motorVoltage = Globals.Auto.motorVoltage;
         tuning.voltageCompWeight = Globals.Auto.VOLTAGE_COMP_WEIGHT;
         return tuning;
@@ -431,7 +433,15 @@ public class SplineTracker implements SplineTrajectoryLoader.MotionDriver {
         }
 
         if (done) {
+            boolean stopPoint = controller.isStopPoint();
             SegmentResult arrived = finishActiveSegment(SegmentStatus.ARRIVED);
+            if (stopPoint && arrived.finalPositionError > Globals.Auto.STOP_POS_THRESHOLD_IN) {
+                // Accepted by the overshoot tolerance: the route continues from here and the
+                // next segment's cross-track loop pulls the robot back onto its own geometry.
+                Log.w("SplineTracker", "stop arrival with " + String.format(java.util.Locale.ROOT,
+                        "%.2f", arrived.finalPositionError) + " in position error (tolerance "
+                        + Globals.Auto.STOP_OVERSHOOT_TOLERANCE_IN + " in)");
+            }
             diagnostics.control(nowNanos, segmentIndex, observedDt, input, output, raw, pinpointSample,
                     sent, "ARRIVED");
             return arrived;

@@ -215,6 +215,14 @@ public class Globals {
         /** Used when spline derivative is ~0 at a Hermite endpoint. */
         public static volatile double TANGENT_SAMPLE_DU = 0.01;
 
+        /**
+         * Fail-stop bound, not a tracking gain: the tangential residual between the nearest
+         * path point and the robot that aborts a segment which has not reported arrival.
+         * Raise it only to tolerate a known excursion; normal-only control cannot steer a
+         * robot that has left the segment's tangent line.
+         */
+        public static volatile double PROJECTION_MAX_TANGENT_ERROR_IN = 3.0;
+
         // ------------------------------------------------------------------
         // Completion / safety
         // ------------------------------------------------------------------
@@ -229,6 +237,13 @@ public class Globals {
         public static volatile double STOP_CAPTURE_KP = 0.12;
         public static volatile double STOP_CAPTURE_MAX_POWER = 0.25;
         public static volatile double DEGENERATE_ARC_THRESHOLD = 0.05;
+
+        /**
+         * A stop waypoint that the robot overshot within this many inches is accepted as
+         * arrived with a known position error instead of faulting, so the next segment can
+         * pull the robot back onto its own geometry. Set 0 for the strict stop behaviour.
+         */
+        public static volatile double STOP_OVERSHOOT_TOLERANCE_IN = 6.0;
 
         /** Movement failure policy, read each route tick; command failures always abort. */
         public static volatile SplineTrajectoryLoader.FailurePolicy FAILURE_POLICY =

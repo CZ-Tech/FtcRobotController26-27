@@ -5,8 +5,6 @@ package org.firstinspires.ftc.teamcode.common.command.auto.spline;
  * control tick; the caller owns the clock, odometry, motor output and stall timer.
  */
 public final class SplineController {
-    /** Conservative fail-stop bound, not a tracking gain or an auto-recovery radius. */
-    public static final double MAX_PROJECTION_TANGENT_ERROR_IN = 3.0;
     /** Tuning snapshot supplied by the FTC adapter each tick (dashboard values stay live). */
     public static final class Parameters {
         public double tangentSampleDu;
@@ -18,6 +16,10 @@ public final class SplineController {
         public double stopCaptureKp, stopCaptureMaxPower;
         public double stopPosThresholdIn, stopHeadingThresholdDeg, stopSpeedThresholdInS;
         public double endUThreshold, passMaxCrossErrorIn;
+        /** Fail-stop bound for the projection's tangential residual, inches. */
+        public double projectionMaxTangentErrorIn = 3.0;
+        /** Accept an overshot stop waypoint within this distance; 0 keeps the strict stop. */
+        public double stopOvershootToleranceIn = 0.0;
         public double motorVoltage, voltageCompWeight;
     }
 
@@ -232,6 +234,19 @@ public final class SplineController {
             done = endPosError <= p.stopPosThresholdIn
                     && speedMag <= p.stopSpeedThresholdInS
                     && Math.abs(angleDiff(endHeading, curH)) <= p.stopHeadingThresholdDeg;
+            if (!done && p.stopOvershootToleranceIn > 0 && closestU >= p.endUThreshold) {
+                // The robot crossed the stop point. Accept the overshoot as arrival with a
+                // known position error instead of faulting: the next segment references its
+                // own absolute geometry, so it pulls the robot back onto the path.
+                double[] endTangent = geometry.unitTangent(1.0, p.tangentSampleDu);
+                double pastX = rx - endX;
+                double pastY = ry - endY;
+                double crossed = pastX * endTangent[0] + pastY * endTangent[1];
+                double crossAtEnd = -pastX * endTangent[1] + pastY * endTangent[0];
+                done = crossed >= 0
+                        && endPosError <= p.stopOvershootToleranceIn
+                        && Math.abs(crossAtEnd) <= p.passMaxCrossErrorIn;
+            }
         } else {
             double[] endTangent = geometry.unitTangent(1.0, p.tangentSampleDu);
             double endDx = rx - endX;
@@ -247,7 +262,7 @@ public final class SplineController {
         // Allow a valid pass-through handoff, but never silently resume a fault.
         double projectionTangentError = (pathX - rx) * tx + (pathY - ry) * ty;
         if (!done && (!Double.isFinite(projectionTangentError)
-                || Math.abs(projectionTangentError) > MAX_PROJECTION_TANGENT_ERROR_IN)) {
+                || Math.abs(projectionTangentError) > p.projectionMaxTangentErrorIn)) {
             projectionFault = true;
         }
         if (projectionFault) {
