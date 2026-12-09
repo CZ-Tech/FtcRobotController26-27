@@ -240,6 +240,18 @@ public class Globals {
         public static volatile double STALL_END_ERROR_EPS_IN = 0.05;
 
         // ------------------------------------------------------------------
+        // Branched plans (see MultiBranchedOpmode)
+        // ------------------------------------------------------------------
+        /**
+         * Warn at INIT when a junction's stored endpoints differ by more than this many
+         * inches. The runtime always re-anchors the next route at the actual pose, so this
+         * is a hint that the two JSON routes were authored far apart, not a hard error.
+         */
+        public static volatile double BRANCH_JOIN_WARN_IN = 3.0;
+        /** Same warning for heading, degrees. */
+        public static volatile double BRANCH_JOIN_WARN_DEG = 10.0;
+
+        // ------------------------------------------------------------------
         // Optional voltage compensation (closed-loop control generally needs little)
         // ------------------------------------------------------------------
         public static volatile double motorVoltage = 12.0;
