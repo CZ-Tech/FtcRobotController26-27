@@ -97,14 +97,14 @@ public class Solo extends RobotLinearOpMode {
                     ShooterOn = false;
                     if (!crossReverseActive) {
                         robot.subsystem.intaker.setIntakePower(-1.0);
-                        robot.subsystem.shooter.setTransferPower(-1.0);
+                        //FIXME transfer 待重新实现：robot.subsystem.shooter.setTransferPower(-1.0);
                         robot.subsystem.shooter.setPower(-1.0);
                         crossReverseActive = true;
                     }
                 } else {
                     if (crossReverseActive) {
                         robot.subsystem.shooter.stopShooter();
-                        robot.subsystem.shooter.stopTransfer();
+                        //FIXME transfer 待重新实现：robot.subsystem.shooter.stopTransfer();
                         crossReverseActive = false;
                     }
 
@@ -136,12 +136,13 @@ public class Solo extends RobotLinearOpMode {
                     }
 
                     //手动控制飞轮版本的transfer：按住Triangle开，松开停
-                    if (trianglePressed){
-                        robot.subsystem.shooter.startTransfer();
-                    }
-                    if (triangleReleased){
-                        robot.subsystem.shooter.stopTransfer();
-                    }
+                    //FIXME transfer 待重新实现（原 shooter.startTransfer() / stopTransfer() 已从 Shooter 删除）
+                    // if (trianglePressed){
+                    //     robot.subsystem.shooter.startTransfer();
+                    // }
+                    // if (triangleReleased){
+                    //     robot.subsystem.shooter.stopTransfer();
+                    // }
                 }
 
                 //移动部分

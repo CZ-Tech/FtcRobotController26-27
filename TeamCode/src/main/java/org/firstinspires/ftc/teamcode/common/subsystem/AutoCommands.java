@@ -50,8 +50,8 @@ public final class AutoCommands {
         cancelWork.run();
         try { intaker.intakerArmStop(); }
         finally {
-            try { shooter.stopTransfer(); }
-            finally { shooter.stopShooter(); }
+            //FIXME transfer 待重新实现：原 shooter.stopTransfer() 已从 Shooter 删除
+            shooter.stopShooter();
         }
     }
 }

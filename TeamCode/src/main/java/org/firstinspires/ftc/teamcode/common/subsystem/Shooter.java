@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 public class Shooter implements SubsystemLifecycle {
     public static final double SHOOT_POWER = 0.935;
+    //FIXME transfer 已从 Shooter 移除，以下 transfer 相关常量/字段暂不删除，待重新实现时使用
     public static final double TRANSFER_POWER = 1.0;
     public static final long TRANSFER_PRE_SHOOT_MS = 500L;
 
@@ -76,13 +77,6 @@ public class Shooter implements SubsystemLifecycle {
         }
     }
 
-    private void setTransferMode(DcMotor.RunMode mode) {
-        if (transferMode != mode) {
-            transferItself.setMode(mode);
-            transferMode = mode;
-        }
-    }
-
     @RemoteCommand
     public void updatePIDF() {
         CommandTasks.checkCancelled();
@@ -134,81 +128,18 @@ public class Shooter implements SubsystemLifecycle {
     public void shoot(@Param("power") double power) {
         CommandTasks.checkCancelled();
         setPower(power);
-        final long token;
-        synchronized (transferLock) {
-            if (isShutdown) return;
-            token = ++transferEpoch;
-            transferIsRunning = true;
-            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            transferItself.setPower(TRANSFER_POWER);
-            robot.subsystem.intaker.intakerIn();
-            transferScheduler.schedule(() -> {
-                synchronized (transferLock) {
-                    if (!isShutdown && transferEpoch == token) {
-                        transferIsRunning = false;
-                        setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                        transferItself.setPower(0);
-                        robot.subsystem.intaker.intakerArmStop();
-                    }
-                }
-            }, TRANSFER_PRE_SHOOT_MS, TimeUnit.MILLISECONDS);
-        }
+        //FIXME transfer 部分已从 Shooter 删除（原 500ms transfer + intaker），shoot() 后续需重新接回
     }
 
-    @RemoteCommand
-    public void setTransferPower(@Param("power") double power) {
-        CommandTasks.checkCancelled();
-        synchronized (transferLock) {
-            transferEpoch++;
-            transferIsRunning = power != 0;
-            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            transferItself.setPower(power);
-        }
-    }
-
-    @RemoteCommand
-    public void startTransfer() {
-        CommandTasks.checkCancelled();
-        synchronized (transferLock) {
-            transferEpoch++;
-            transferIsRunning = true;
-            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            transferItself.setPower(TRANSFER_POWER);
-            robot.subsystem.intaker.intakerIn();
-        }
-    }
-
-    @RemoteCommand
-    public void stopTransfer() {
-        CommandTasks.checkCancelled();
-        synchronized (transferLock) {
-            transferEpoch++;
-            transferIsRunning = false;
-            setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            transferItself.setPower(0);
-            robot.subsystem.intaker.intakerArmStop();
-        }
-    }
-
-    @RemoteCommand
-    public void setTransferVelocity(@Param("transferRPM") double transferRPM) {
-        CommandTasks.checkCancelled();
-        synchronized (transferLock) {
-            transferEpoch++;
-            transferIsRunning = true;
-            setTransferMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            transferItself.setVelocity(transferRPM / 60.0 * COUNTS_PER_MOTOR_REV);
-        }
-    }
     /** Always stop the motor on OpMode shutdown, including after plain direct calls. */
     @Override
     public void onShutdown() {
+        //FIXME transfer 相关状态暂留，仅做线程/标志清理，待重新实现后再接回
         synchronized (transferLock) {
             isShutdown = true;
             transferEpoch++;
         }
         transferScheduler.shutdownNow();
-        try { setPower(0); }
-        finally { stopTransfer(); }
+        setPower(0);
     }
 }
