@@ -10,7 +10,7 @@ public final class AutoCommands {
     private final Shooter shooter;
     private final Runnable cancelWork;
 
-    public AutoCommands(Intaker intaker, Shooter shooter, Runnable cancelWork) {
+    public AutoCommands(Intaker intaker, Shooter shooter, Transfer transfer, Runnable cancelWork) {
         this.intaker = Objects.requireNonNull(intaker, "intaker");
         this.shooter = Objects.requireNonNull(shooter, "shooter");
         this.cancelWork = Objects.requireNonNull(cancelWork, "cancelWork");

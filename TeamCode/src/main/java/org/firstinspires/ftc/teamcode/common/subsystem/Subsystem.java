@@ -13,6 +13,7 @@ public final class Subsystem {
     private final CommandTasks tasks;
     public final Intaker intaker;
     public final Shooter shooter;
+    public final Transfer transfer;
     public final Puller puller;
     public final AutoCommands auto;
 
@@ -22,8 +23,9 @@ public final class Subsystem {
         try {
             intaker = loop.add(new Intaker(robot));
             shooter = loop.add(new Shooter(robot));
+            transfer = loop.add(new Transfer(robot));
             puller = loop.add(new Puller(robot));
-            auto = new AutoCommands(intaker, shooter, this::cancelWork);
+            auto = new AutoCommands(intaker, shooter, transfer, this::cancelWork);
         } catch (RuntimeException | Error e) {
             try { shutdown(); }
             catch (RuntimeException | Error cleanup) {
