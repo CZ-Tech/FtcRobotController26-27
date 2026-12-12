@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.common.subsystem.Shooter;
  * Minimal field-centric drivetrain test.
  *
  * <p>Only initializes MixedOdo and OdoDrivetrain. Vision, subsystems, commands,
- * and the rest of Robot.init() are intentionally not initialized.</p>
+ * and the rest of Robot.init() are intention   ally not initialized.</p>
  */
 @TeleOp(name = "Solo", group = "TeleOp")
 public class Solo extends RobotLinearOpMode {
@@ -81,6 +81,7 @@ public class Solo extends RobotLinearOpMode {
                 boolean rightTriggerReleased = gamepad1.rightTriggerWasReleased();
                 boolean leftBumperPressed = gamepad1.leftBumperWasPressed();
                 boolean leftTriggerPressed = gamepad1.leftTriggerWasPressed();
+                boolean leftTriggerReleased = gamepad1.leftTriggerWasReleased();
                 boolean trianglePressed = gamepad1.triangleWasPressed();
                 boolean triangleReleased = gamepad1.triangleWasReleased();
 
@@ -97,22 +98,24 @@ public class Solo extends RobotLinearOpMode {
                     ShooterOn = false;
                     if (!crossReverseActive) {
                         robot.subsystem.intaker.setIntakePower(-1.0);
-                        //FIXME transfer 待重新实现：robot.subsystem.shooter.setTransferPower(-1.0);
+                        robot.subsystem.transfer.setPower(-1.0);
                         robot.subsystem.shooter.setPower(-1.0);
                         crossReverseActive = true;
                     }
                 } else {
                     if (crossReverseActive) {
                         robot.subsystem.shooter.stopShooter();
-                        //FIXME transfer 待重新实现：robot.subsystem.shooter.stopTransfer();
+                        robot.subsystem.transfer.stopTransfer();
                         crossReverseActive = false;
                     }
 
                     if (rightTriggerPressed) {
                         robot.subsystem.intaker.intakerIn();
+                        robot.subsystem.transfer.startTransfer();
                     }
                     if (rightTriggerReleased) {
                         robot.subsystem.intaker.intakerArmStop();
+                        robot.subsystem.transfer.stopTransfer();
                     }
 
                     if (ShooterOn && shooterPower != prevShooterPower) {
@@ -130,13 +133,26 @@ public class Solo extends RobotLinearOpMode {
                             ShooterOn = true;
                         }
                     }
+
                     if (leftTriggerPressed){
-                        robot.subsystem.shooter.shoot(shooterPower);
-                        ShooterOn = true;
+                        robot.subsystem.execute(() -> {
+                            try{
+                                robot.subsystem.shooter.setPower();
+                                Thread.sleep(800);
+                                robot.subsystem.transfer.startTransfer();
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                        });
+                        robot.subsystem.shooter.setPower();
+                    }
+                    if (leftTriggerReleased){
+                        robot.subsystem.shooter.stopShooter();
+                        robot.subsystem.transfer.stopTransfer();
                     }
 
                     //手动控制飞轮版本的transfer：按住Triangle开，松开停
-                    //FIXME transfer 待重新实现（原 shooter.startTransfer() / stopTransfer() 已从 Shooter 删除）
+                    //（原 shooter.startTransfer() / stopTransfer() 已从 Shooter 删除）
                     // if (trianglePressed){
                     //     robot.subsystem.shooter.startTransfer();
                     // }

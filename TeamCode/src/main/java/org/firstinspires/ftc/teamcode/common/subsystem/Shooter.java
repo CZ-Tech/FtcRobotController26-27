@@ -100,6 +100,13 @@ public class Shooter implements SubsystemLifecycle {
     }
 
     @RemoteCommand
+    public void setPower() {
+        CommandTasks.checkCancelled();
+        isRunning = true;
+        rightShooterItself.setVelocity(SHOOT_POWER);
+    }
+
+    @RemoteCommand
     public void stopShooter(){
         setPower(0);
     }

@@ -11,12 +11,12 @@ import org.firstinspires.ftc.teamcode.common.util.Param;
 
 public class Transfer implements SubsystemLifecycle{
     private final DcMotorEx transferItself;
-    double transferRunningPower = 0;
+    public static final double transferRunningPower = 0;
     private volatile DcMotor.RunMode transferMode;
     static final double COUNTS_PER_MOTOR_REV = 28.0;
     public Transfer(Robot robot){
         transferItself = robot.hardwareMap.get(DcMotorEx.class, Globals.transfer);
-        setTransferPower(0);
+        setPower(0);
 
     }
 
@@ -28,20 +28,19 @@ public class Transfer implements SubsystemLifecycle{
     }
 
     @RemoteCommand
-    public void setTransferPower(@Param("power") double power){
+    public void setPower(@Param("power") double power){
         setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        if (power != 0) transferRunningPower = power;
-        transferItself.setPower(power);
+        if (power != 0) transferItself.setPower(power);
     }
 
     @RemoteCommand
     public void stopTransfer(){
-        setTransferPower(0);
+        setPower(0);
     }
 
     @RemoteCommand
     public void startTransfer(){
-        setTransferPower(transferRunningPower);
+        setPower(transferRunningPower);
     }
 
     @RemoteCommand
