@@ -25,7 +25,7 @@ public final class Subsystem {
             shooter = loop.add(new Shooter(robot));
             transfer = loop.add(new Transfer(robot));
             puller = loop.add(new Puller(robot));
-            auto = new AutoCommands(intaker, shooter, transfer, this::cancelWork);
+            auto = new AutoCommands(intaker, shooter, transfer, transfer, this::cancelWork);
         } catch (RuntimeException | Error e) {
             try { shutdown(); }
             catch (RuntimeException | Error cleanup) {

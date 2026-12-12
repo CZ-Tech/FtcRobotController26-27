@@ -8,11 +8,13 @@ import java.util.Objects;
 public final class AutoCommands {
     private final Intaker intaker;
     private final Shooter shooter;
+    private final Transfer transfer;
     private final Runnable cancelWork;
 
-    public AutoCommands(Intaker intaker, Shooter shooter, Transfer transfer, Runnable cancelWork) {
+    public AutoCommands(Intaker intaker, Shooter shooter, Transfer transfer, Transfer transfer1, Runnable cancelWork) {
         this.intaker = Objects.requireNonNull(intaker, "intaker");
         this.shooter = Objects.requireNonNull(shooter, "shooter");
+        this.transfer = transfer1;
         this.cancelWork = Objects.requireNonNull(cancelWork, "cancelWork");
     }
 
@@ -23,6 +25,35 @@ public final class AutoCommands {
         CommandTasks.checkCancelled();
         Thread.sleep(millis);
     }
+
+    public void Shoot(@Param("millis") long millis){
+        try{
+            shooter.setPower();
+            waitMillis(800);
+            transfer.startTransfer();
+            waitMillis(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            shooter.stopShooter();
+            transfer.stopTransfer();
+        }
+    }
+
+    public void Intake(@Param("millis") long millis){
+        try{
+            intaker.intakerIn();
+            waitMillis(800);
+            transfer.startTransfer();
+            waitMillis(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            intaker.intakerArmStop();
+            transfer.stopTransfer();
+        }
+    }
+
 
     /** Example aggregate: spin up, wait for a bounded time, then stop. */
     @RemoteCommand
