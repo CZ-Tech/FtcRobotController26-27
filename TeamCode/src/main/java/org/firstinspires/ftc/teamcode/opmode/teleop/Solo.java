@@ -27,6 +27,15 @@ public class Solo extends RobotLinearOpMode {
     private boolean crossReverseActive = false;
     private double shooterPower = Shooter.SHOOT_POWER;
     private long lastLoopNs = 0;
+    /** LT 按下后到 transfer 接球的延时。 */
+    private static final long SHOOT_TRANSFER_DELAY_MS = 800L;
+
+    /**
+     * LT 发射序列号：按下时领号，松开或重新按下时递增。
+     * 延时任务睡醒后序号不匹配就作废，不需要保存线程句柄，也不会在松手后偷偷启动 transfer。
+     */
+    private final Object shootLock = new Object();
+    private long shootSequence = 0;
 
     @Override
     protected void runRobotOpMode() {
@@ -135,18 +144,32 @@ public class Solo extends RobotLinearOpMode {
                     }
 
                     if (leftTriggerPressed){
+                        //飞轮在控制循环线程上同步开启，任务线程不再重复写同一台电机
+                        robot.subsystem.shooter.setPower();
+                        final long sequence;
+                        synchronized (shootLock) {
+                            sequence = ++shootSequence;
+                        }
                         robot.subsystem.execute(() -> {
-                            try{
-                                robot.subsystem.shooter.setPower();
-                                Thread.sleep(800);
-                                robot.subsystem.transfer.startTransfer();
+                            try {
+                                Thread.sleep(SHOOT_TRANSFER_DELAY_MS);
                             } catch (InterruptedException e) {
+                                //OpMode 结束或任务被取消：不要再碰硬件
                                 Thread.currentThread().interrupt();
+                                return;
+                            }
+                            synchronized (shootLock) {
+                                //已松开或已重新按下：这次延时启动作废
+                                if (sequence != shootSequence) return;
+                                robot.subsystem.transfer.startTransfer();
                             }
                         });
-                        robot.subsystem.shooter.setPower();
                     }
                     if (leftTriggerReleased){
+                        synchronized (shootLock) {
+                            //撤销所有已排队但还没到点的启动，睡醒的任务看到序号不匹配会直接退出
+                            shootSequence++;
+                        }
                         robot.subsystem.shooter.stopShooter();
                         robot.subsystem.transfer.stopTransfer();
                     }
