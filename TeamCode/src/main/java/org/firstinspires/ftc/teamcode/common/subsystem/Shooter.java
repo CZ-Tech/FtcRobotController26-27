@@ -125,23 +125,22 @@ public class Shooter implements SubsystemLifecycle {
         return rightShooterItself.getVelocity() * 60.0 / COUNTS_PER_MOTOR_REV;
     }
 
-
-    @RemoteCommand
-    public void shoot() {
-        shoot(SHOOT_POWER);
-    }
-
-    @RemoteCommand
-    public void shoot(@Param("power") double power) {
-        CommandTasks.checkCancelled();
-        setPower(power);
-        //FIXME transfer 部分已从 Shooter 删除（原 500ms transfer + intaker），shoot() 后续需重新接回
-    }
+//    已弃用
+//    @RemoteCommand
+//    public void shoot() {
+//        shoot(SHOOT_POWER);
+//    }
+//
+//    @RemoteCommand
+//    public void shoot(@Param("power") double power) {
+//        CommandTasks.checkCancelled();
+//        setPower(power);
+//
+//    }
 
     /** Always stop the motor on OpMode shutdown, including after plain direct calls. */
     @Override
     public void onShutdown() {
-        //FIXME transfer 相关状态暂留，仅做线程/标志清理，待重新实现后再接回
         synchronized (transferLock) {
             isShutdown = true;
             transferEpoch++;
