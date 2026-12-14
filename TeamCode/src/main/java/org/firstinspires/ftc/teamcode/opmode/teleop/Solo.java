@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmode.teleop;
 
+import android.util.Log;
+
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
@@ -29,13 +31,11 @@ public class Solo extends RobotLinearOpMode {
     private long lastLoopNs = 0;
     /** LT 按下后到 transfer 接球的延时。 */
     private static final long SHOOT_TRANSFER_DELAY_MS = 800L;
+    /** 松开 LT 后等待这个延时线程退出的上限，超时就不再等它。 */
+    private static final long SHOOT_THREAD_JOIN_TIMEOUT_MS = 100L;
 
-    /**
-     * LT 发射序列号：按下时领号，松开或重新按下时递增。
-     * 延时任务睡醒后序号不匹配就作废，不需要保存线程句柄，也不会在松手后偷偷启动 transfer。
-     */
-    private final Object shootLock = new Object();
-    private long shootSequence = 0;
+    /** LT 按下时手动创建的延时线程；同一时刻只保留一个，松开时手动回收。 */
+    private Thread shootThread = null;
 
     @Override
     protected void runRobotOpMode() {
@@ -144,32 +144,28 @@ public class Solo extends RobotLinearOpMode {
                     }
 
                     if (leftTriggerPressed){
-                        //飞轮在控制循环线程上同步开启，任务线程不再重复写同一台电机
+                        //飞轮在控制循环线程上同步开启
                         robot.subsystem.shooter.setPower();
-                        final long sequence;
-                        synchronized (shootLock) {
-                            sequence = ++shootSequence;
-                        }
-                        robot.subsystem.execute(() -> {
+                        //先手动回收上一次还没退出的延时线程，保证同一时刻只有一个
+                        stopShootThread();
+                        shootThread = new Thread(() -> {
                             try {
                                 Thread.sleep(SHOOT_TRANSFER_DELAY_MS);
                             } catch (InterruptedException e) {
-                                //OpMode 结束或任务被取消：不要再碰硬件
+                                //被松开 LT 或 OpMode 结束打断：不要再碰硬件
                                 Thread.currentThread().interrupt();
                                 return;
                             }
-                            synchronized (shootLock) {
-                                //已松开或已重新按下：这次延时启动作废
-                                if (sequence != shootSequence) return;
+                            //睡满延时后才接球；这期间若已被打断，就不再写 transfer
+                            if (!Thread.currentThread().isInterrupted()) {
                                 robot.subsystem.transfer.startTransfer();
                             }
-                        });
+                        }, "Solo-ShootDelay");
+                        shootThread.setDaemon(true);
+                        shootThread.start();
                     }
                     if (leftTriggerReleased){
-                        synchronized (shootLock) {
-                            //撤销所有已排队但还没到点的启动，睡醒的任务看到序号不匹配会直接退出
-                            shootSequence++;
-                        }
+                        stopShootThread();
                         robot.subsystem.shooter.stopShooter();
                         robot.subsystem.transfer.stopTransfer();
                     }
@@ -211,9 +207,27 @@ public class Solo extends RobotLinearOpMode {
 
             });
         } finally {
+            //OpMode 结束时回收可能还在 sleep 的延时线程，避免它之后再去写 transfer
+            stopShootThread();
             if (robot.odoDrivetrain != null) {
                 robot.odoDrivetrain.stopMotor();
             }
         }
+    }
+
+    /** 手动回收 LT 的延时线程：先 interrupt 唤醒 sleep，再带上限 join 等它真正退出。 */
+    private void stopShootThread() {
+        if (shootThread == null) return;
+        shootThread.interrupt();
+        try {
+            shootThread.join(SHOOT_THREAD_JOIN_TIMEOUT_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (shootThread.isAlive()) {
+            //正常情况下不会走到这里：线程只在 sleep 中断时退出
+            Log.w("Solo", "Shoot delay thread did not exit in time");
+        }
+        shootThread = null;
     }
 }
