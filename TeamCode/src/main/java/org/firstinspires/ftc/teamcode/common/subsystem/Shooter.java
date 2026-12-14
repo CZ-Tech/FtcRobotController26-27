@@ -44,6 +44,8 @@ public class Shooter implements SubsystemLifecycle {
 
     private boolean transferIsRunning = false;
     static final double COUNTS_PER_MOTOR_REV = 28.0;
+    /** 判断功率/速度是否为零时容忍的浮点误差。 */
+    private static final double EPSILON = 1e-6;
     public double r = 0;
 
     public Shooter(Robot robot) {
@@ -87,15 +89,17 @@ public class Shooter implements SubsystemLifecycle {
     /** 只负责切换模式并写入功率，不做取消检查，供内部与远程命令复用。 */
     private void applyShooterPower(double power) {
         setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        isRunning = power != 0;
-        rightShooterItself.setPower(power);
+        double effectivePower = Math.abs(power) <= EPSILON ? 0 : power;
+        isRunning = effectivePower != 0;
+        rightShooterItself.setPower(effectivePower);
     }
 
     /** 只负责切换模式并写入目标速度（由 RPM 换算），不做取消检查。 */
     private void applyShooterVelocity(double shooterRPM) {
         setShooterMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        isRunning = shooterRPM != 0;
-        rightShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
+        double effectiveRPM = Math.abs(shooterRPM) <= EPSILON ? 0 : shooterRPM;
+        isRunning = effectiveRPM != 0;
+        rightShooterItself.setVelocity(effectiveRPM / 60.0 * COUNTS_PER_MOTOR_REV);
     }
 
     @RemoteCommand
