@@ -87,12 +87,14 @@ public class Shooter implements SubsystemLifecycle {
     /** 只负责切换模式并写入功率，不做取消检查，供内部与远程命令复用。 */
     private void applyShooterPower(double power) {
         setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        isRunning = power != 0;
         rightShooterItself.setPower(power);
     }
 
     /** 只负责切换模式并写入目标速度（由 RPM 换算），不做取消检查。 */
     private void applyShooterVelocity(double shooterRPM) {
         setShooterMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        isRunning = shooterRPM != 0;
         rightShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
     }
 
@@ -105,14 +107,12 @@ public class Shooter implements SubsystemLifecycle {
     @RemoteCommand
     public void setTargetVelocity(@Param("shooterRPM") double shooterRPM) {
         CommandTasks.checkCancelled();
-        isRunning = true;
         applyShooterVelocity(shooterRPM);
     }
 
     @RemoteCommand
     public void setPower() {
         CommandTasks.checkCancelled();
-        isRunning = true;
         applyShooterPower(SHOOT_POWER);
     }
 
