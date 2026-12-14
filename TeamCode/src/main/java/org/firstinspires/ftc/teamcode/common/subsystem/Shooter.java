@@ -163,4 +163,8 @@ public class Shooter implements SubsystemLifecycle {
         transferScheduler.shutdownNow();
         setPower(0);
     }
+
+    public boolean isRunning() {
+        return isRunning;
+    }
 }
