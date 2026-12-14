@@ -94,6 +94,7 @@ public final class Commands {
         if (!isToShoot) {
             isToShoot = true;
             TaskLoopFrame.runOnce(() -> {
+                transfer.stopTransfer();
                 shooter.setPower();
                 if (Robot.sleep(800) && isToShoot) transfer.startTransfer();
                 isToShoot = false;
