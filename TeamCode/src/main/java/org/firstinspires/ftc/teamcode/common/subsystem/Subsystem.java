@@ -15,7 +15,7 @@ public final class Subsystem {
     public final Shooter shooter;
     public final Transfer transfer;
     public final Puller puller;
-    public final AutoCommands auto;
+    public final Commands commands;
 
     public Subsystem(Robot robot) {
         tasks = new CommandTasks(() -> !robot.opMode.isStopRequested());
@@ -25,7 +25,7 @@ public final class Subsystem {
             shooter = loop.add(new Shooter(robot));
             transfer = loop.add(new Transfer(robot));
             puller = loop.add(new Puller(robot));
-            auto = new AutoCommands(intaker, shooter, transfer, transfer, this::cancelWork);
+            commands = new Commands(intaker, shooter, transfer, this::cancelWork);
         } catch (RuntimeException | Error e) {
             try { shutdown(); }
             catch (RuntimeException | Error cleanup) {

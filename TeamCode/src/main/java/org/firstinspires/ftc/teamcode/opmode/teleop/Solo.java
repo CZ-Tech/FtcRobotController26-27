@@ -97,14 +97,17 @@ public class Solo extends RobotLinearOpMode {
                 //通过dpad up/down调节发射功率（每秒±0.1）
                 double prevShooterPower = shooterPower;
                 if (gamepad1.dpad_up && !gamepad1.dpad_down) {
-                    shooterPower = Range.clip(shooterPower + SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
+                    Shooter.SHOOT_POWER = Range.clip(shooterPower + SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
+
                 } else if (gamepad1.dpad_down && !gamepad1.dpad_up) {
-                    shooterPower = Range.clip(shooterPower - SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
+                    Shooter.SHOOT_POWER = Range.clip(shooterPower - SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
+
                 }
 
                 //按住Cross：所有上层电机（intaker、transfer、shooter）全速反转，松开停止
                 if (gamepad1.cross) {
                     ShooterOn = false;
+                    robot.subsystem.commands.stopAutoShoot();
                     if (!crossReverseActive) {
                         robot.subsystem.intaker.setIntakePower(-1.0);
                         robot.subsystem.transfer.setPower(-1.0);
@@ -143,32 +146,8 @@ public class Solo extends RobotLinearOpMode {
                         }
                     }
 
-                    if (leftTriggerPressed){
-                        //飞轮在控制循环线程上同步开启
-                        robot.subsystem.shooter.setPower();
-                        //先手动回收上一次还没退出的延时线程，保证同一时刻只有一个
-                        stopShootThread();
-                        shootThread = new Thread(() -> {
-                            try {
-                                Thread.sleep(SHOOT_TRANSFER_DELAY_MS);
-                            } catch (InterruptedException e) {
-                                //被松开 LT 或 OpMode 结束打断：不要再碰硬件
-                                Thread.currentThread().interrupt();
-                                return;
-                            }
-                            //睡满延时后才接球；这期间若已被打断，就不再写 transfer
-                            if (!Thread.currentThread().isInterrupted()) {
-                                robot.subsystem.transfer.startTransfer();
-                            }
-                        }, "Solo-ShootDelay");
-                        shootThread.setDaemon(true);
-                        shootThread.start();
-                    }
-                    if (leftTriggerReleased){
-                        stopShootThread();
-                        robot.subsystem.shooter.stopShooter();
-                        robot.subsystem.transfer.stopTransfer();
-                    }
+                    if (leftTriggerPressed) robot.subsystem.commands.startAutoShoot();
+                    if (leftTriggerReleased) robot.subsystem.commands.stopAutoShoot();
 
                     //手动控制飞轮版本的transfer：按住Triangle开，松开停
                     //（原 shooter.startTransfer() / stopTransfer() 已从 Shooter 删除）

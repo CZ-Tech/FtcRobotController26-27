@@ -124,11 +124,13 @@ public class Robot {
      * @param millis amount of time to sleep, in milliseconds
      * @see Thread#sleep(long)
      */
-    public static void sleep(long millis) {
+    public static boolean sleep(long millis) {
         try {
             Thread.sleep(millis);
+            return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            return false;
         }
     }
 

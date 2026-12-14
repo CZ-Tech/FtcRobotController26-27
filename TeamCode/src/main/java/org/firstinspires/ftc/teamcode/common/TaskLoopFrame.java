@@ -56,8 +56,11 @@ public abstract class TaskLoopFrame implements StoppableTask {
         TaskLoopFrame task = new TaskLoopFrame(100, "once_task" + (count++)) {
             @Override
             protected void update() {
-                action.run();
-                stop();
+                try {
+                    action.run();
+                } finally {
+                    stop();
+                }
             }
         };
         task.looping = false;

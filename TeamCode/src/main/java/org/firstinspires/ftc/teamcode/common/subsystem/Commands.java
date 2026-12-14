@@ -1,20 +1,22 @@
 package org.firstinspires.ftc.teamcode.common.subsystem;
 
+import org.firstinspires.ftc.teamcode.common.Robot;
+import org.firstinspires.ftc.teamcode.common.TaskLoopFrame;
 import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
 import org.firstinspires.ftc.teamcode.common.util.Param;
 import java.util.Objects;
 
 /** Aggregate commands are ordinary Java: direct subsystem calls, sleep and polling. */
-public final class AutoCommands {
+public final class Commands {
     private final Intaker intaker;
     private final Shooter shooter;
     private final Transfer transfer;
     private final Runnable cancelWork;
 
-    public AutoCommands(Intaker intaker, Shooter shooter, Transfer transfer, Transfer transfer1, Runnable cancelWork) {
+    public Commands(Intaker intaker, Shooter shooter, Transfer transfer, Runnable cancelWork) {
         this.intaker = Objects.requireNonNull(intaker, "intaker");
         this.shooter = Objects.requireNonNull(shooter, "shooter");
-        this.transfer = transfer1;
+        this.transfer = transfer;
         this.cancelWork = Objects.requireNonNull(cancelWork, "cancelWork");
     }
 
@@ -84,5 +86,24 @@ public final class AutoCommands {
             //FIXME transfer 待重新实现：原 shooter.stopTransfer() 已从 Shooter 删除
             shooter.stopShooter();
         }
+    }
+
+    private boolean isToShoot = false;
+
+    public void startAutoShoot() {
+        if (!isToShoot) {
+            isToShoot = true;
+            TaskLoopFrame.runOnce(() -> {
+                shooter.setPower();
+                if (Robot.sleep(800) && isToShoot) transfer.startTransfer();
+                isToShoot = false;
+            });
+        }
+    }
+
+    public void stopAutoShoot() {
+        isToShoot = false;
+        shooter.stopShooter();
+        transfer.stopTransfer();
     }
 }

@@ -36,6 +36,7 @@ public class Transfer implements SubsystemLifecycle{
     @RemoteCommand
     public void setPower(@Param("power") double power){
         setTransferMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        transferItself.setPower(power);
     }
 
     @RemoteCommand

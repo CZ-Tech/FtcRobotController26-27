@@ -20,7 +20,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class Shooter implements SubsystemLifecycle {
-    public static final double SHOOT_POWER = 0.935;
+    public static double SHOOT_POWER = 0.935;
     //FIXME transfer 已从 Shooter 移除，以下 transfer 相关常量/字段暂不删除，待重新实现时使用
     public static final double TRANSFER_POWER = 1.0;
     public static final long TRANSFER_PRE_SHOOT_MS = 500L;
@@ -84,31 +84,41 @@ public class Shooter implements SubsystemLifecycle {
         rightShooterItself.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
     }
 
+    /** 只负责切换模式并写入功率，不做取消检查，供内部与远程命令复用。 */
+    private void applyShooterPower(double power) {
+        setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        rightShooterItself.setPower(power);
+    }
+
+    /** 只负责切换模式并写入目标速度（由 RPM 换算），不做取消检查。 */
+    private void applyShooterVelocity(double shooterRPM) {
+        setShooterMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        rightShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
+    }
+
     @RemoteCommand
     public void setPower(@Param("power") double power) {
         CommandTasks.checkCancelled();
-        setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        rightShooterItself.setPower(power);
+        applyShooterPower(power);
     }
 
     @RemoteCommand
     public void setTargetVelocity(@Param("shooterRPM") double shooterRPM) {
         CommandTasks.checkCancelled();
         isRunning = true;
-        setShooterMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        rightShooterItself.setVelocity(shooterRPM / 60.0 * COUNTS_PER_MOTOR_REV);
+        applyShooterVelocity(shooterRPM);
     }
 
     @RemoteCommand
     public void setPower() {
         CommandTasks.checkCancelled();
         isRunning = true;
-        rightShooterItself.setVelocity(SHOOT_POWER);
+        applyShooterPower(SHOOT_POWER);
     }
 
     @RemoteCommand
     public void stopShooter(){
-        setPower(0);
+        applyShooterPower(0);
     }
 
     /**
@@ -145,6 +155,7 @@ public class Shooter implements SubsystemLifecycle {
             isShutdown = true;
             transferEpoch++;
         }
+        setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         transferScheduler.shutdownNow();
         setPower(0);
     }
