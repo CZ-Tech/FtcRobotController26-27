@@ -80,17 +80,19 @@ public class Cammera implements SubsystemLifecycle {
     }
 
     /**
-     * 根据 {@link #getDetectedTagIds()} 返回的编号，判断当前视野里是否出现了属于指定联盟的簇。
+     * 读取当前视野识别到的编号，判断其中是否出现了属于指定联盟的簇。
      * 分两步：先把编号映射成视野里出现的簇，再看这些簇里有没有属于 AllianceColor 的；
      * 有则返回 true，否则返回 false。
      * "RED" 只认 RED SCORING / RED AUDIENCE，"BLUE" 只认 BLUE AUDIENCE / BLUE SCORING；
      * Sample 的 "Center Goal" 簇不属于任何联盟，不算命中。
      *
-     * @param detectedTagIds {@link #getDetectedTagIds()} 的返回值，可为 null 或空列表
      * @param AllianceColor "RED" 或 "BLUE"
      */
-    public boolean Shootable(List<Integer> detectedTagIds, String AllianceColor) {
-        if (detectedTagIds == null || detectedTagIds.isEmpty() || AllianceColor == null) return false;
+    public boolean Shootable(String AllianceColor) {
+        if (AllianceColor == null) return false;
+
+        List<Integer> detectedTagIds = getDetectedTagIds();
+        if (detectedTagIds.isEmpty()) return false;
 
         // 第一步：编号 -> 当前视野里出现的簇（去重）
         // 簇的成员编号定义在当前赛季游戏库中：BioBuzz 30-33/34-37/38-41/42-45 各为一簇，
