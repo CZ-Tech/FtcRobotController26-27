@@ -11,7 +11,9 @@ import org.firstinspires.ftc.teamcode.common.Robot;
 import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
 import org.firstinspires.ftc.teamcode.common.util.Param;
 import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterMetadata;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
@@ -75,6 +77,31 @@ public class Cammera implements SubsystemLifecycle {
         }
         Collections.sort(ids);
         return ids;
+    }
+
+    /**
+     * 根据 {@link #getDetectedTagIds()} 返回的编号，判断当前视野里出现了哪些簇。
+     * 只要检测到的编号里至少有一个属于某个簇，就认为该簇出现了。
+     * 返回簇名称（如 "RED SCORING"、"Center Goal"），不属于任何簇的编号会被忽略。
+     * 不属于任何簇的编号（如 583-586）不会产生簇结果。
+     *
+     * @param detectedTagIds {@link #getDetectedTagIds()} 的返回值，可为 null 或空列表
+     */
+    public List<String> getDetectedClusters(List<Integer> detectedTagIds) {
+        List<String> clusters = new ArrayList<>();
+        if (detectedTagIds == null || detectedTagIds.isEmpty()) return clusters;
+
+        // 簇的成员编号定义在当前赛季游戏库中：BioBuzz 30-33/34-37/38-41/42-45 各为一簇，
+        // Sample 的 581/582 组成 "Center Goal" 簇。
+        AprilTagLibrary gameLibrary = AprilTagGameDatabase.getCurrentGameTagLibrary();
+        for (Integer id : detectedTagIds) {
+            if (id == null) continue;
+            AprilTagClusterMetadata cluster = gameLibrary.lookupCluster(id);
+            if (cluster != null && !clusters.contains(cluster.name)) {
+                clusters.add(cluster.name);
+            }
+        }
+        return clusters;
     }
 
     /**
