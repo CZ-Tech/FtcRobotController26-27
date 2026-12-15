@@ -137,8 +137,9 @@ public class Cammera implements SubsystemLifecycle {
     /** 打开摄像头并设置手动曝光，之后可继续添加视觉处理器。 */
     @RemoteCommand
     public void initManualExposure(@Param("exposureMs") int exposureMs, @Param("gain") int gain) {
+        // 非法的曝光/增益直接忽略，保持相机当前设置（子系统里不抛异常）
         if (exposureMs < 0 || gain < 0) {
-            throw new IllegalArgumentException("exposureMs and gain must be non-negative");
+            return;
         }
         CommandTasks.checkCancelled();
         initAprilTag();
