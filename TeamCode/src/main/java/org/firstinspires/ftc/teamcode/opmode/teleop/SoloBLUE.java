@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.common.subsystem.Shooter;
  * and the rest of Robot.init() are intention   ally not initialized.</p>
  */
 @TeleOp(name = "Solo", group = "TeleOp")
-public class Solo extends RobotLinearOpMode {
+public class SoloBLUE extends RobotLinearOpMode {
     private static final double WHEEL_TEST_POWER = 0.25;
     private static final double SHOOTER_POWER_ADJUST_RATE = 0.1; // 每秒调节量
 
@@ -183,9 +183,9 @@ public class Solo extends RobotLinearOpMode {
                 telemetry.addData("Lateral", "%.2f", lateral);
                 telemetry.addData("Yaw", "%.2f", yaw);
                 if (robot.subsystem.cammera.Shootable("RED")){
-                    telemetry.addLine("RED cluster  IS  detected");
+                    telemetry.addLine("BLUE cluster  IS  detected");
                 } else {
-                    telemetry.addLine("RED cluster  NOT detected");
+                    telemetry.addLine("BLUE cluster  NOT detected");
                 }
                 telemetry.update();
 
