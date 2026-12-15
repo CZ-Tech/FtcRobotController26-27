@@ -15,6 +15,7 @@ public final class Subsystem {
     public final Shooter shooter;
     public final Transfer transfer;
     public final Puller puller;
+    public final Cammera cammera;
     public final Commands commands;
 
     public Subsystem(Robot robot) {
@@ -25,7 +26,8 @@ public final class Subsystem {
             shooter = loop.add(new Shooter(robot));
             transfer = loop.add(new Transfer(robot));
             puller = loop.add(new Puller(robot));
-            commands = new Commands(intaker, shooter, transfer, this::cancelWork);
+            cammera = loop.add(new Cammera(robot));
+            commands = new Commands(intaker, shooter, transfer, cammera, this::cancelWork);
         } catch (RuntimeException | Error e) {
             try { shutdown(); }
             catch (RuntimeException | Error cleanup) {

@@ -11,12 +11,15 @@ public final class Commands {
     private final Intaker intaker;
     private final Shooter shooter;
     private final Transfer transfer;
+    private final Cammera cammera;
     private final Runnable cancelWork;
 
-    public Commands(Intaker intaker, Shooter shooter, Transfer transfer, Runnable cancelWork) {
+    public Commands(Intaker intaker, Shooter shooter, Transfer transfer, Cammera cammera,
+                    Runnable cancelWork) {
         this.intaker = Objects.requireNonNull(intaker, "intaker");
         this.shooter = Objects.requireNonNull(shooter, "shooter");
         this.transfer = transfer;
+        this.cammera = Objects.requireNonNull(cammera, "cammera");
         this.cancelWork = Objects.requireNonNull(cancelWork, "cancelWork");
     }
 
