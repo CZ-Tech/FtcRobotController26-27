@@ -80,16 +80,19 @@ public class Cammera implements SubsystemLifecycle {
     }
 
     /**
-     * 根据 {@link #getDetectedTagIds()} 返回的编号，判断当前视野里出现了哪些簇。
-     * 只要检测到的编号里至少有一个属于某个簇，就认为该簇出现了。
-     * 返回簇名称（如 "RED SCORING"、"Center Goal"），不属于任何簇的编号会被忽略。
-     * 不属于任何簇的编号（如 583-586）不会产生簇结果。
+     * 根据 {@link #getDetectedTagIds()} 返回的编号，判断当前视野里是否出现了属于指定联盟的簇。
+     * 只要检测到的编号里至少有一个属于该联盟的某个簇，就返回 true，否则返回 false。
+     * "RED" 只认 RED SCORING / RED AUDIENCE，"BLUE" 只认 BLUE AUDIENCE / BLUE SCORING；
+     * Sample 的 "Center Goal" 簇不属于任何联盟，不算命中。
      *
      * @param detectedTagIds {@link #getDetectedTagIds()} 的返回值，可为 null 或空列表
+     * @param AllianceColor "RED" 或 "BLUE"
      */
-    public List<String> getDetectedClusters(List<Integer> detectedTagIds) {
-        List<String> clusters = new ArrayList<>();
-        if (detectedTagIds == null || detectedTagIds.isEmpty()) return clusters;
+    public boolean getDetectedClusters(List<Integer> detectedTagIds, String AllianceColor) {
+        if (!"RED".equals(AllianceColor) && !"BLUE".equals(AllianceColor)) {
+            throw new IllegalArgumentException("AllianceColor must be RED or BLUE: " + AllianceColor);
+        }
+        if (detectedTagIds == null || detectedTagIds.isEmpty()) return false;
 
         // 簇的成员编号定义在当前赛季游戏库中：BioBuzz 30-33/34-37/38-41/42-45 各为一簇，
         // Sample 的 581/582 组成 "Center Goal" 簇。
@@ -97,11 +100,11 @@ public class Cammera implements SubsystemLifecycle {
         for (Integer id : detectedTagIds) {
             if (id == null) continue;
             AprilTagClusterMetadata cluster = gameLibrary.lookupCluster(id);
-            if (cluster != null && !clusters.contains(cluster.name)) {
-                clusters.add(cluster.name);
+            if (cluster != null && cluster.name.startsWith(AllianceColor)) {
+                return true;
             }
         }
-        return clusters;
+        return false;
     }
 
     /**
