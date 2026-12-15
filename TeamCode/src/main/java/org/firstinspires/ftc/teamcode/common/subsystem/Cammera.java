@@ -5,13 +5,20 @@ import android.util.Size;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.common.Globals;
 import org.firstinspires.ftc.teamcode.common.Robot;
 import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
 import org.firstinspires.ftc.teamcode.common.util.Param;
 import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -38,7 +45,9 @@ public class Cammera implements SubsystemLifecycle {
     public void initAprilTag() {
         CommandTasks.checkCancelled();
 
-        aprilTag = new AprilTagProcessor.Builder().build();
+        aprilTag = new AprilTagProcessor.Builder()
+                .setTagLibrary(buildPerTagLibrary())
+                .build();
 
         visionPortal = new VisionPortal.Builder()
                 .setCamera(robot.hardwareMap.get(WebcamName.class, Globals.logiC270))
@@ -47,6 +56,47 @@ public class Cammera implements SubsystemLifecycle {
                 .enableLiveView(false)
                 .addProcessor(aprilTag)
                 .build();
+    }
+
+    /**
+     * 返回当前相机视野里识别到的所有 AprilTag 编号，已去重并按升序排列。
+     * 相机还没初始化、没有识别到任何 tag 时返回空列表。
+     * 必须在 {@link #initAprilTag()} 之后调用。
+     */
+    public List<Integer> getDetectedTagIds() {
+        List<Integer> ids = new ArrayList<>();
+        if (aprilTag == null) return ids;
+
+        for (AprilTagDetection detection : aprilTag.getDetections()) {
+            if (detection instanceof AprilTagSingleDetection) {
+                int id = ((AprilTagSingleDetection) detection).id;
+                if (!ids.contains(id)) ids.add(id);
+            }
+        }
+        Collections.sort(ids);
+        return ids;
+    }
+
+    /**
+     * 默认的当前赛季标签库把 BioBuzz 的 30-45 号、Sample 的 581/582 号做成了 cluster，
+     * cluster 结果里不带单个 tag 的编号。这里把这些 tag 和 583-586 都按单个 tag 加入，
+     * 这样每个被看到的 tag 都会以 {@link AprilTagSingleDetection} 返回，能拿到具体 id。
+     * 不在这个库里的 36h11 tag 仍然会被识别，只是 metadata 为 null、id 照样返回。
+     */
+    private static AprilTagLibrary buildPerTagLibrary() {
+        AprilTagLibrary.Builder builder = new AprilTagLibrary.Builder();
+        // BioBuzz 2026-27：30-33 RED SCORING、34-37 RED AUDIENCE、38-41 BLUE AUDIENCE、42-45 BLUE SCORING，每个 3.25 英寸
+        for (int id = 30; id <= 45; id++) {
+            builder.addTag(id, "BioBuzz_" + id, 3.25, DistanceUnit.INCH);
+        }
+        // Sample 库：581/582 默认是 "Center Goal" 簇（3 英寸），583-586 本身是单个 tag
+        builder.addTag(581, "CenterGoal_L", 3.0, DistanceUnit.INCH);
+        builder.addTag(582, "CenterGoal_R", 3.0, DistanceUnit.INCH);
+        builder.addTag(583, "Robbie", 2.0, DistanceUnit.INCH);
+        builder.addTag(584, "Number 5", 4.0, DistanceUnit.INCH);
+        builder.addTag(585, "C3PO", 6.0, DistanceUnit.INCH);
+        builder.addTag(586, "K9", 6.0, DistanceUnit.INCH);
+        return builder.build();
     }
 
     /** 打开摄像头并设置手动曝光，之后可继续添加视觉处理器。 */
