@@ -182,6 +182,11 @@ public class Solo extends RobotLinearOpMode {
                 telemetry.addData("Axial", "%.2f", axial);
                 telemetry.addData("Lateral", "%.2f", lateral);
                 telemetry.addData("Yaw", "%.2f", yaw);
+                if (robot.subsystem.cammera.Shootable("RED")){
+                    telemetry.addLine("RED cluster  IS  detected");
+                } else {
+                    telemetry.addLine("RED cluster  NOT detected");
+                }
                 telemetry.update();
 
             });
