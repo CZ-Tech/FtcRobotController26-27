@@ -33,7 +33,7 @@ public class Shooter implements SubsystemLifecycle {
 
     private volatile DcMotor.RunMode shooterMode;
     private DcMotor.RunMode transferMode;
-    public double turnnerPosition = 0;
+    public double turnnerPosition = 0.5;
 
     private Robot robot;
 
@@ -86,6 +86,7 @@ public class Shooter implements SubsystemLifecycle {
         transferItself.setPower(0);
 
         turnner = robot.hardwareMap.get(ServoImplEx.class, Globals.turnner);
+        setTurnnerPosition(0.5);
     }
 
     private void setShooterMode(DcMotor.RunMode mode) {
