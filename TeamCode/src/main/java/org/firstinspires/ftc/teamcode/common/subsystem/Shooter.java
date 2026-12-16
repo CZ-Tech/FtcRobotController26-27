@@ -8,6 +8,7 @@ import static org.firstinspires.ftc.teamcode.common.Globals.ShooterP;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.teamcode.common.Globals;
 import org.firstinspires.ftc.teamcode.common.Robot;
@@ -28,8 +29,11 @@ public class Shooter implements SubsystemLifecycle {
     private final DcMotorEx leftShooterItself;
     private final DcMotorEx rightShooterItself;
     private final DcMotorEx transferItself;
+    private final ServoImplEx turnner;
+
     private volatile DcMotor.RunMode shooterMode;
     private DcMotor.RunMode transferMode;
+    public double turnnerPosition = 0;
 
     private Robot robot;
 
@@ -80,6 +84,8 @@ public class Shooter implements SubsystemLifecycle {
         transferItself.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         transferMode = DcMotor.RunMode.RUN_WITHOUT_ENCODER;
         transferItself.setPower(0);
+
+        turnner = robot.hardwareMap.get(ServoImplEx.class, Globals.turnner);
     }
 
     private void setShooterMode(DcMotor.RunMode mode) {
@@ -134,10 +140,36 @@ public class Shooter implements SubsystemLifecycle {
         applyShooterPower(SHOOT_POWER);
     }
 
+    public void setTurnnerPosition(double targetPosition){
+        turnner.setPosition(targetPosition);
+        turnnerPosition = targetPosition;
+    }
+    public String chooseTarget(double machinePosX, String AllianceColor) { //依据坐标与联盟颜色选择目标
+        String target = "Maintain";
+        if (machinePosX > 0) {
+            if (AllianceColor == "BLUE") {
+                target = "I";
+            } else if (AllianceColor == "RED") {
+                target = "IV";
+            }
+        } else if (machinePosX <= 0) {
+            if (AllianceColor == "BLUE") {
+                target = "II";
+            } else if (AllianceColor == "RED") {
+                target = "III";
+            }
+        } else {
+            target = "Maintain";
+        }
+        return (target);
+    }
+
     @RemoteCommand
     public void stopShooter(){
         applyShooterPower(0);
     }
+
+
 
     /**
      * 左右两个发射电机的平均 RPM。Direct status read, including from a command's polling loop. Publish it with

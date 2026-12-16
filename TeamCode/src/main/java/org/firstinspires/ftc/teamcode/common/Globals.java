@@ -49,6 +49,7 @@ public class Globals {
     public static String transfer = "transfer";//FIXME 在expansion hub的三号电机口设置了transfer以便让代码正常运行，后面假如接线不同的话记得改
     public static String leftShooter = "ls";
     public static String rightShooter = "rs";
+    public static String turnner = "turnner";
     // ------------------------------------------------------------------
     // Drivetrain
     // ------------------------------------------------------------------
