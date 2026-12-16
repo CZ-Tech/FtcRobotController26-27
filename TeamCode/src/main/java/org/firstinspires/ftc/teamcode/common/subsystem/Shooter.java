@@ -25,6 +25,7 @@ public class Shooter implements SubsystemLifecycle {
     public static final double TRANSFER_POWER = 1.0;
     public static final long TRANSFER_PRE_SHOOT_MS = 500L;
 
+    private final DcMotorEx leftShooterItself;
     private final DcMotorEx rightShooterItself;
     private final DcMotorEx transferItself;
     private volatile DcMotor.RunMode shooterMode;
@@ -49,6 +50,15 @@ public class Shooter implements SubsystemLifecycle {
     public double r = 0;
 
     public Shooter(Robot robot) {
+        leftShooterItself = Objects.requireNonNull(
+                robot.hardwareMap.get(DcMotorEx.class, Globals.leftShooter),
+                "LeftShooter motor is missing: " + Globals.leftShooter);
+        leftShooterItself.setDirection(Globals.LeftShooterMotorDirection);
+        leftShooterItself.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        leftShooterItself.setPower(0);
+        leftShooterItself.setMotorEnable();
+        leftShooterItself.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
         rightShooterItself = Objects.requireNonNull(
                 robot.hardwareMap.get(DcMotorEx.class, Globals.rightShooter),
                 "RightShooter motor is missing: " + Globals.rightShooter);
@@ -74,6 +84,7 @@ public class Shooter implements SubsystemLifecycle {
 
     private void setShooterMode(DcMotor.RunMode mode) {
         if (shooterMode != mode) {
+            leftShooterItself.setMode(mode);
             rightShooterItself.setMode(mode);
             shooterMode = mode;
         }
@@ -83,6 +94,7 @@ public class Shooter implements SubsystemLifecycle {
     public void updatePIDF() {
         CommandTasks.checkCancelled();
         PIDFCoefficients pidf = new PIDFCoefficients(ShooterP, ShooterI, ShooterD, ShooterF);
+        leftShooterItself.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
         rightShooterItself.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
     }
 
@@ -91,6 +103,7 @@ public class Shooter implements SubsystemLifecycle {
         setShooterMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         double effectivePower = Math.abs(power) <= EPSILON ? 0 : power;
         isRunning = effectivePower != 0;
+        leftShooterItself.setPower(effectivePower);
         rightShooterItself.setPower(effectivePower);
     }
 
@@ -99,6 +112,7 @@ public class Shooter implements SubsystemLifecycle {
         setShooterMode(DcMotor.RunMode.RUN_USING_ENCODER);
         double effectiveRPM = Math.abs(shooterRPM) <= EPSILON ? 0 : shooterRPM;
         isRunning = effectiveRPM != 0;
+        leftShooterItself.setVelocity(effectiveRPM / 60.0 * COUNTS_PER_MOTOR_REV);
         rightShooterItself.setVelocity(effectiveRPM / 60.0 * COUNTS_PER_MOTOR_REV);
     }
 
@@ -126,12 +140,18 @@ public class Shooter implements SubsystemLifecycle {
     }
 
     /**
-     * Direct status read, including from a command's polling loop. Publish it with
+     * 左右两个发射电机的平均 RPM。Direct status read, including from a command's polling loop. Publish it with
      * {@code telemetry.addData("shooter rpm", "%.0f rpm", shooter.getMotorRPM())}.
      */
     public double getMotorRPM() {
         CommandTasks.checkCancelled();
-        return rightShooterItself.getVelocity() * 60.0 / COUNTS_PER_MOTOR_REV;
+        return (leftShooterItself.getVelocity() + rightShooterItself.getVelocity())
+                * 60.0 / COUNTS_PER_MOTOR_REV / 2.0;
+    }
+
+    public double getLeftMotorRPM() {
+        CommandTasks.checkCancelled();
+        return leftShooterItself.getVelocity() * 60.0 / COUNTS_PER_MOTOR_REV;
     }
 
     public double getRightMotorRPM() {

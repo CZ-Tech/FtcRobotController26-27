@@ -47,6 +47,7 @@ public class Globals {
     public static String leftPullerServo = "lps";
     public static String rightPullerServo = "rps";
     public static String transfer = "transfer";//FIXME 在expansion hub的三号电机口设置了transfer以便让代码正常运行，后面假如接线不同的话记得改
+    public static String leftShooter = "ls";
     public static String rightShooter = "rs";
     // ------------------------------------------------------------------
     // Drivetrain
@@ -57,6 +58,7 @@ public class Globals {
     public static DcMotor.Direction LeftBackMotorDirection = DcMotor.Direction.FORWARD;
     public static DcMotor.Direction RightBackMotorDirection = DcMotor.Direction.REVERSE;
     public static DcMotorSimple.Direction IntakerMotorDirection = DcMotorSimple.Direction.REVERSE;
+    public static DcMotorSimple.Direction LeftShooterMotorDirection = DcMotorSimple.Direction.REVERSE;
     public static DcMotorSimple.Direction ShooterMotorDirection = DcMotorSimple.Direction.FORWARD;
     public static DcMotorSimple.Direction TransferMotorDirection = DcMotorSimple.Direction.REVERSE;
 
