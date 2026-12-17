@@ -10,6 +10,9 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.common.Globals;
 import org.firstinspires.ftc.teamcode.common.Robot;
 import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
@@ -34,6 +37,16 @@ public class Shooter implements SubsystemLifecycle {
     private volatile DcMotor.RunMode shooterMode;
     private DcMotor.RunMode transferMode;
     public double turnnerPosition = 0.5;
+    /** 舵机中位：0.5 处炮台与车头同向。 */
+    public static final double TURNNER_CENTER = 0.5;
+    /** 舵机总行程：5 圈 = 1800°。 */
+    public static final double TURNNER_RANGE_DEG = 5.0 * 360.0;
+    /** 舵机 position 增大时炮台的旋转方向：逆时针为 +1，顺时针为 -1。实测反向时请翻转。 */
+    public static final double TURNNER_DIRECTION = 1.0;
+    /** 舵机位于 0.5 时炮台相对车头朝向的机械偏移（度，逆时针为正）。 */
+    public static final double TURNNER_ZERO_OFFSET_DEG = 0.0;
+    /** 目标角度变化小于该值时不再下发，避免舵机抖动。 */
+    private static final double AIM_DEADBAND_DEG = 0.25;
 
     private Robot robot;
 
@@ -145,18 +158,116 @@ public class Shooter implements SubsystemLifecycle {
         turnner.setPosition(targetPosition);
         turnnerPosition = targetPosition;
     }
+
+    /**
+     * 让炮台对准指定的场地坐标。
+     * <p>读取 {@link Robot#odo} 最近一次更新的机器人位姿（调用方需先在主循环中调用
+     * {@code robot.odo.update()}），并沿最短旋转方向移动到目标朝向。
+     * 目标与机器人重合时方位无定义，此时保持不动。
+     */
+    public void aimAtTarget(Pose2D targetPose) {
+        if (targetPose == null) return;
+
+        Pose2D robotPose = robot.odo.getPosition();
+        aimAtTarget(targetPose, robotPose);
+    }
+
+    public void Reset(){
+        setTurnnerPosition(0.5);
+    }
+
+    /** 与 {@link #aimAtTarget(Pose2D)} 相同，但复用调用方已经读取的机器人位姿。 */
+    private void aimAtTarget(Pose2D targetPose, Pose2D robotPose) {
+        double dx = targetPose.getX(DistanceUnit.INCH) - robotPose.getX(DistanceUnit.INCH);
+        double dy = targetPose.getY(DistanceUnit.INCH) - robotPose.getY(DistanceUnit.INCH);
+        if (!Double.isFinite(dx) || !Double.isFinite(dy)
+                || Math.hypot(dx, dy) < 1e-4) return;
+
+        // 目标在场地坐标系下的方位角，减去车头朝向得到炮台相对车头的目标角度
+        double targetBearingDeg = Math.toDegrees(Math.atan2(dy, dx));
+        double robotHeadingDeg = robotPose.getHeading(AngleUnit.DEGREES);
+        double desiredTurretAngleDeg = normalizeDegrees(
+                targetBearingDeg - robotHeadingDeg - TURNNER_ZERO_OFFSET_DEG);
+
+        // 当前已下发的炮台角度（逆时针为正）
+        double currentAngleDeg =
+                (turnnerPosition - TURNNER_CENTER) * TURNNER_RANGE_DEG * TURNNER_DIRECTION;
+
+        // 在舵机总行程内枚举所有与目标等价的角（相差 360° 整数倍），
+        // 取与当前角度最接近的一个，即最短旋转方向。
+        double halfRangeDeg = TURNNER_RANGE_DEG / 2.0;
+        int minTurns = (int) Math.ceil((-halfRangeDeg - desiredTurretAngleDeg) / 360.0);
+        int maxTurns = (int) Math.floor((halfRangeDeg - desiredTurretAngleDeg) / 360.0);
+        double targetAngleDeg = Double.NaN;
+        double bestDeltaDeg = Double.MAX_VALUE;
+        for (int turns = minTurns; turns <= maxTurns; turns++) {
+            double candidate = desiredTurretAngleDeg + 360.0 * turns;
+            double absDelta = Math.abs(candidate - currentAngleDeg);
+            if (absDelta < bestDeltaDeg) {
+                bestDeltaDeg = absDelta;
+                targetAngleDeg = candidate;
+            }
+        }
+        if (Double.isNaN(targetAngleDeg) || bestDeltaDeg < AIM_DEADBAND_DEG) return;
+
+        double targetPosition = TURNNER_CENTER
+                + TURNNER_DIRECTION * targetAngleDeg / TURNNER_RANGE_DEG;
+        targetPosition = Math.max(0.0, Math.min(1.0, targetPosition));
+        setTurnnerPosition(targetPosition);
+    }
+
+    /**
+     * 根据当前机器人位置与联盟颜色选中目标并自动瞄准。
+     *
+     * @param allianceColor "BLUE" 或 "RED"
+     */
+    public void autoAim(String allianceColor) {
+        Pose2D robotPose = robot.odo.getPosition();
+        String targetName = chooseTarget(robotPose.getX(DistanceUnit.INCH), allianceColor);
+        Pose2D targetPose = getTargetPose(targetName);
+        if (targetPose == null) return; // Maintain 或未知目标：保持当前角度
+        aimAtTarget(targetPose, robotPose);
+        robot.telemetry.addData("Turret Target", targetName);
+        robot.telemetry.addData("Turret Pos", turnnerPosition);
+    }
+
+    /** 四个目标的场地坐标（单位：英寸），当前为四个象限中心，便于测试。 */
+    private static Pose2D getTargetPose(String target) {
+        if (target == null) return null;
+        switch (target) {
+            case "I":
+                return new Pose2D(DistanceUnit.INCH, 36, -36, AngleUnit.DEGREES, 0);
+            case "II":
+                return new Pose2D(DistanceUnit.INCH, -36, -36, AngleUnit.DEGREES, 0);
+            case "III":
+                return new Pose2D(DistanceUnit.INCH, -36, 36, AngleUnit.DEGREES, 0);
+            case "IV":
+                return new Pose2D(DistanceUnit.INCH, 36, 36, AngleUnit.DEGREES, 0);
+            default:
+                return null;
+        }
+    }
+
+    /** 将角度归一化到 (-180, 180]。 */
+    private static double normalizeDegrees(double degrees) {
+        degrees %= 360.0;
+        if (degrees > 180.0) degrees -= 360.0;
+        if (degrees <= -180.0) degrees += 360.0;
+        return degrees;
+    }
+
     public String chooseTarget(double machinePosX, String AllianceColor) { //依据坐标与联盟颜色选择目标
         String target = "Maintain";
         if (machinePosX > 0) {
-            if (AllianceColor == "BLUE") {
+            if ("BLUE".equalsIgnoreCase(AllianceColor)) {
                 target = "I";
-            } else if (AllianceColor == "RED") {
+            } else if ("RED".equalsIgnoreCase(AllianceColor)) {
                 target = "IV";
             }
         } else if (machinePosX <= 0) {
-            if (AllianceColor == "BLUE") {
+            if ("BLUE".equalsIgnoreCase(AllianceColor)) {
                 target = "II";
-            } else if (AllianceColor == "RED") {
+            } else if ("RED".equalsIgnoreCase(AllianceColor)) {
                 target = "III";
             }
         } else {
