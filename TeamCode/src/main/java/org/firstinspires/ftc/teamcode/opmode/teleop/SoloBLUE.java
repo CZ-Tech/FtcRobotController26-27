@@ -62,6 +62,7 @@ public class SoloBLUE extends RobotLinearOpMode {
             //shooter保持开启
 
             runWhileActive(() -> {
+                robot.subsystem.shooter.autoAim("BLUE"); //自动保持瞄准
                 /*
                     键位表
                     键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │    右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
