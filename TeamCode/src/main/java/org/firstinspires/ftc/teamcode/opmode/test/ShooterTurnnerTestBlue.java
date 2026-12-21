@@ -50,6 +50,7 @@ public class ShooterTurnnerTestBlue extends LinearOpMode {
             telemetry.addData("Alliance", ALLIANCE_COLOR);
             telemetry.update();
 
+            shooter.Reset();
             waitForStart();
 
             long lastUpdateNs = System.nanoTime();

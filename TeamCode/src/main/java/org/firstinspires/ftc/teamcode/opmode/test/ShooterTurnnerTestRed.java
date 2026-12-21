@@ -41,6 +41,7 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
         robot.hardwareMap = hardwareMap;
         robot.telemetry = telemetry;
         robot.opMode = this;
+        
 
         Shooter shooter = new Shooter(robot);
         try {
@@ -50,6 +51,7 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
             telemetry.addData("Alliance", ALLIANCE_COLOR);
             telemetry.update();
 
+            shooter.Reset();
             waitForStart();
 
             long lastUpdateNs = System.nanoTime();
