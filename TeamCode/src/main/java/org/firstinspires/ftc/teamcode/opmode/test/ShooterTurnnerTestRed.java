@@ -23,7 +23,6 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
     private static final double MOVE_SPEED_IN_PER_SEC = 30.0;
     /** 摇杆满偏时虚拟机器人的旋转速度（度/秒）。 */
     private static final double TURN_SPEED_DEG_PER_SEC = 90.0;
-    private static final double STICK_DEADBAND = 0.05;
 
     private static final double INITIAL_X_IN = 0.0;
     private static final double INITIAL_Y_IN = 0.0;
@@ -55,20 +54,7 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
 
             long lastUpdateNs = System.nanoTime();
             while (opModeIsActive()) {
-                long nowNs = System.nanoTime();
-                double dtSec = Math.min((nowNs - lastUpdateNs) / 1_000_000_000.0, 0.1);
-                lastUpdateNs = nowNs;
-
-                double forward = deadband(-gamepad1.left_stick_y);
-                double strafe = deadband(gamepad1.left_stick_x);
-                double turn = deadband(gamepad1.right_stick_x);
-
-                virtualX += strafe * MOVE_SPEED_IN_PER_SEC * dtSec;
-                virtualY += forward * MOVE_SPEED_IN_PER_SEC * dtSec;
-                // 右摇杆向右为正（顺时针），场地朝向角逆时针为正。
-                virtualHeadingDeg = normalizeDegrees(
-                        virtualHeadingDeg - turn * TURN_SPEED_DEG_PER_SEC * dtSec);
-
+                // 与 Solo 相同：autoAim 使用本轮开始时的虚拟位姿。
                 Pose2D virtualPose = new Pose2D(
                         DistanceUnit.INCH,
                         virtualX,
@@ -76,6 +62,28 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
                         AngleUnit.DEGREES,
                         virtualHeadingDeg);
                 shooter.autoAim(virtualPose, ALLIANCE_COLOR);
+
+                long nowNs = System.nanoTime();
+                double dtSec = (nowNs - lastUpdateNs) / 1_000_000_000.0;
+                lastUpdateNs = nowNs;
+
+                // 与 Solo 相同的摇杆读取方式（不做死区/曲线处理）。
+                double axial = -gamepad1.left_stick_y;
+                double lateral = gamepad1.left_stick_x;
+                double yaw = gamepad1.right_stick_x;
+
+                // 与 OdoDrivetrain.driveRobot 相同的归一化：三轴叠加超过 1 时同比例缩小。
+                double denominator = Math.max(
+                        Math.abs(axial) + Math.abs(lateral) + Math.abs(yaw), 1.0);
+                double forwardPower = axial / denominator;
+                double strafePower = lateral / denominator;
+                double yawPower = yaw / denominator;
+
+                virtualX += strafePower * MOVE_SPEED_IN_PER_SEC * dtSec;
+                virtualY += forwardPower * MOVE_SPEED_IN_PER_SEC * dtSec;
+                // Solo 的正 yaw 对应顺时针旋转；场地朝向角逆时针为正。
+                virtualHeadingDeg = normalizeDegrees(
+                        virtualHeadingDeg - yawPower * TURN_SPEED_DEG_PER_SEC * dtSec);
 
                 telemetry.addData("Virtual X (in)", "%.2f", virtualX);
                 telemetry.addData("Virtual Y (in)", "%.2f", virtualY);
@@ -90,10 +98,6 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
             shooter.Reset();
             shooter.onShutdown();
         }
-    }
-
-    private static double deadband(double value) {
-        return Math.abs(value) < STICK_DEADBAND ? 0.0 : value;
     }
 
     private static double normalizeDegrees(double degrees) {
