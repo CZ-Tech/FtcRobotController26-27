@@ -39,10 +39,18 @@ public class Shooter implements SubsystemLifecycle {
     public double turnnerPosition = 0.5;
     /** 舵机中位：0.5 处炮台与车头同向。 */
     public static final double TURNNER_CENTER = 0.5;
-    /** 舵机总行程：5 圈 = 1800°。 */
-    public static final double TURNNER_RANGE_DEG = 5.0 * 360.0;
-    /** 舵机 position 增大时炮台的旋转方向：逆时针为 +1，顺时针为 -1。实测反向时请翻转。 */
-    public static final double TURNNER_DIRECTION = 1.0;
+    /** 舵机输出轴总行程：4.5 圈 = 1620°（position 0→1 对应舵机转过的角度）。 */
+    public static final double TURNNER_SERVO_RANGE_DEG = 4.5 * 360.0;
+    /** 舵机齿轮半径与炮台齿轮半径之比 11:12，外啮合齿轮减速且反向。 */
+    public static final double TURNNER_GEAR_RATIO = 11.0 / 12.0;
+    /** 炮台总行程：舵机行程经 11:12 齿轮减速后的角度，1620° × 11/12 = 1485°。 */
+    public static final double TURNNER_RANGE_DEG = TURNNER_SERVO_RANGE_DEG * TURNNER_GEAR_RATIO;
+    /**
+     * 舵机 position 增大时炮台的旋转方向：逆时针为 +1，顺时针为 -1。
+     * 11:12 外啮合齿轮会使炮台与舵机转向相反，因此在直接驱动时的 +1 基础上取 -1；
+     * 实测反向时请翻转。
+     */
+    public static final double TURNNER_DIRECTION = -1.0;
     /** 舵机位于 0.5 时炮台相对车头朝向的机械偏移（度，逆时针为正）。 */
     public static final double TURNNER_ZERO_OFFSET_DEG = 0.0;
     /** 目标角度变化小于该值时不再下发，避免舵机抖动。 */
@@ -154,7 +162,8 @@ public class Shooter implements SubsystemLifecycle {
         applyShooterPower(SHOOT_POWER);
     }
 
-    public void setTurnnerPosition(double targetPosition){
+    @RemoteCommand
+    public void setTurnnerPosition(@Param("targetPosition") double targetPosition){
         turnner.setPosition(targetPosition);
         turnnerPosition = targetPosition;
     }
