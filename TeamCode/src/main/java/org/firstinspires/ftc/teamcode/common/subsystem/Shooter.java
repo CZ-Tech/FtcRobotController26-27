@@ -207,8 +207,8 @@ public class Shooter implements SubsystemLifecycle {
         double currentAngleDeg =
                 (turnnerPosition - TURNNER_CENTER) * TURNNER_RANGE_DEG * TURNNER_DIRECTION;
 
-        // 在舵机总行程内枚举所有与目标等价的角（相差 360° 整数倍），
-        // 取与当前角度最接近的一个，即最短旋转方向。
+        // 在炮台总行程（±TURNNER_RANGE_DEG/2，当前为 ±742.5°）内枚举所有与目标等价的角
+        // （相差 360° 整数倍），取与当前角度最接近的一个，即最短旋转方向。
         double halfRangeDeg = TURNNER_RANGE_DEG / 2.0;
         int minTurns = (int) Math.ceil((-halfRangeDeg - desiredTurretAngleDeg) / 360.0);
         int maxTurns = (int) Math.floor((halfRangeDeg - desiredTurretAngleDeg) / 360.0);
