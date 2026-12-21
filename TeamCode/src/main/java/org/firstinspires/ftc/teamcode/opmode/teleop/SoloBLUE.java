@@ -62,6 +62,7 @@ public class SoloBLUE extends RobotLinearOpMode {
             //shooter保持开启
 
             runWhileActive(() -> {
+                //↓上层部分///////////////////////////////////////////////////////////////////////////
                 robot.subsystem.shooter.autoAim("BLUE"); //自动保持瞄准
                 /*
                     键位表
@@ -77,7 +78,7 @@ public class SoloBLUE extends RobotLinearOpMode {
                     robot.odoDrivetrain.resetYaw();
                 }
 
-                //Puller控制
+                //Puller控制-------------------------------------------------------------------------
                 if (gamepad1.rightBumperWasPressed()) {
                     if (robot.subsystem.puller.getPullerState() == Puller.STATE_DOWN) {
                         robot.subsystem.puller.store();
@@ -86,7 +87,7 @@ public class SoloBLUE extends RobotLinearOpMode {
                     }
                 }
 
-                //先统一采样边沿按键，避免按住Cross期间遗留旧边沿事件
+                //先统一采样边沿按键，避免按住Cross期间遗留旧边沿事件----------------------------------------
                 boolean rightTriggerPressed = gamepad1.rightTriggerWasPressed();
                 boolean rightTriggerReleased = gamepad1.rightTriggerWasReleased();
                 boolean leftBumperPressed = gamepad1.leftBumperWasPressed();
@@ -95,7 +96,7 @@ public class SoloBLUE extends RobotLinearOpMode {
                 boolean trianglePressed = gamepad1.triangleWasPressed();
                 boolean triangleReleased = gamepad1.triangleWasReleased();
 
-                //通过dpad up/down调节发射功率（每秒±0.1）
+                //通过dpad up/down调节发射功率（每秒±0.1）-----------------------------------------------
                 double prevShooterPower = shooterPower;
                 if (gamepad1.dpad_up && !gamepad1.dpad_down) {
                     Shooter.SHOOT_POWER = Range.clip(shooterPower + SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
@@ -107,6 +108,7 @@ public class SoloBLUE extends RobotLinearOpMode {
 
                 //按住Cross：所有上层电机（intaker、transfer、shooter）全速反转，松开停止
                 if (gamepad1.cross) {
+                    //反转部分
                     ShooterOn = false;
                     robot.subsystem.commands.stopAutoShoot();
                     if (!crossReverseActive) {
@@ -122,6 +124,7 @@ public class SoloBLUE extends RobotLinearOpMode {
                         crossReverseActive = false;
                     }
 
+                    //↓intaker部分-------------------------------------------------------------------
                     if (rightTriggerPressed) {
                         robot.subsystem.intaker.intakerIn();
                         robot.subsystem.transfer.startTransfer();
@@ -130,11 +133,12 @@ public class SoloBLUE extends RobotLinearOpMode {
                         robot.subsystem.intaker.intakerArmStop();
                         robot.subsystem.transfer.stopTransfer();
                     }
+                    //↑intaker部分-------------------------------------------------------------------
 
+                    //↓发射部分-----------------------------------------------------------------------
                     if (ShooterOn && shooterPower != prevShooterPower) {
                         robot.subsystem.shooter.setPower(shooterPower);
                     }
-
                     //Shooter控制：LB只开关预热，LT执行shoot()（开shooter+转500ms transfer）
                     if (leftBumperPressed){
                         if (ShooterOn) {
@@ -146,9 +150,9 @@ public class SoloBLUE extends RobotLinearOpMode {
                             ShooterOn = true;
                         }
                     }
-
-                    if (leftTriggerPressed) robot.subsystem.commands.startAutoShoot();
+                    if (leftTriggerPressed) robot.subsystem.commands.startAutoShoot();//发射
                     if (leftTriggerReleased) robot.subsystem.commands.stopAutoShoot();
+                    //↑发射部分-----------------------------------------------------------------------
 
                     //手动控制飞轮版本的transfer：按住Triangle开，松开停
                     //（原 shooter.startTransfer() / stopTransfer() 已从 Shooter 删除）
@@ -159,8 +163,11 @@ public class SoloBLUE extends RobotLinearOpMode {
                     //     robot.subsystem.shooter.stopTransfer();
                     // }
                 }
+                //↑上层部分///////////////////////////////////////////////////////////////////////////
 
-                //移动部分
+
+
+                //↓移动部分///////////////////////////////////////////////////////////////////////////
                 robot.odo.update();
 
                 double axial = -gamepad1.left_stick_y;
@@ -189,6 +196,7 @@ public class SoloBLUE extends RobotLinearOpMode {
                     telemetry.addLine("BLUE cluster  NOT detected");
                 }
                 telemetry.update();
+                //↑移动部分///////////////////////////////////////////////////////////////////////////
 
             });
         } finally {

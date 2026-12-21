@@ -109,6 +109,7 @@ public final class Commands {
         isToShoot = false;
         shooter.stopShooter();
         transfer.stopTransfer();
+        shooter.Reset(); //发射完毕后归中炮台角度
     }
 
 

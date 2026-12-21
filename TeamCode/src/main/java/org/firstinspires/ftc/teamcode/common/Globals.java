@@ -113,6 +113,8 @@ public class Globals {
     //  +           =====             +
     //  +           =====             +
     //  +++++++++++++++++++++++++++++++
+    //基准角度（基准方向）是当前机器的相对坐标系的正方向（“前方”），即推杆向前时，机器前进的方向。
+    // 机器开机后会将当前方向自动设置为基准角度。
     //
     public static double odoXOffset = 65;
     public static double odoYOffset = -70;  // -95.99872249
