@@ -10,14 +10,14 @@ import org.firstinspires.ftc.teamcode.common.Robot;
 import org.firstinspires.ftc.teamcode.common.subsystem.Shooter;
 
 /**
- * 只初始化 {@link Shooter}，用摇杆维护一个虚拟的机器人位姿，测试 turnner 的自动瞄准。
+ * 只初始化 {@link Shooter}，用摇杆维护一个虚拟的机器人位姿，测试蓝方时 turnner 的自动瞄准。
  *
  * <p>左摇杆 X/Y 控制虚拟机器人在场地坐标系中的 X/Y 位置，右摇杆 X 控制虚拟机器人的朝向。
  * 初始位姿为场地原点，朝向场地 Y 轴正方向（90°）。</p>
  */
-@TeleOp(name = "Shooter Turnner Test", group = "Test")
-public class ShooterTurnnerTest extends LinearOpMode {
-    /** autoAim 使用的联盟颜色："BLUE" 或 "RED"。 */
+@TeleOp(name = "Shooter Turnner Test BLUE", group = "Test")
+public class ShooterTurnnerTestBlue extends LinearOpMode {
+    /** autoAim 使用的联盟颜色。 */
     private static final String ALLIANCE_COLOR = "BLUE";
     /** 摇杆满偏时虚拟机器人的移动速度（英寸/秒）。 */
     private static final double MOVE_SPEED_IN_PER_SEC = 30.0;
@@ -45,7 +45,7 @@ public class ShooterTurnnerTest extends LinearOpMode {
 
         Shooter shooter = new Shooter(robot);
         try {
-            telemetry.addLine("Shooter turnner test ready");
+            telemetry.addLine("Shooter turnner test ready (BLUE)");
             telemetry.addLine("Left stick: move virtual robot (field X/Y)");
             telemetry.addLine("Right stick X: rotate virtual robot heading");
             telemetry.addData("Alliance", ALLIANCE_COLOR);
