@@ -223,4 +223,6 @@ public class SoloBLUE extends RobotLinearOpMode {
         }
         shootThread = null;
     }
+    //Ciallo～ (∠・ω< )⌒★
+    //我写得这么清晰还读不懂代码的是杂鱼吧~ zako~~ zako~~~
 }
