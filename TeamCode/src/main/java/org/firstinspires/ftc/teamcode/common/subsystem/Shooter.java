@@ -176,8 +176,13 @@ public class Shooter implements SubsystemLifecycle {
         setTurnnerPosition(0.5);
     }
 
-    /** 与 {@link #aimAtTarget(Pose2D)} 相同，但复用调用方已经读取的机器人位姿。 */
-    private void aimAtTarget(Pose2D targetPose, Pose2D robotPose) {
+    /**
+     * 与 {@link #aimAtTarget(Pose2D)} 相同，但使用调用方传入的机器人位姿。
+     * 可用于测试或外部已自行计算位姿的场景。
+     */
+    public void aimAtTarget(Pose2D targetPose, Pose2D robotPose) {
+        if (targetPose == null || robotPose == null) return;
+
         double dx = targetPose.getX(DistanceUnit.INCH) - robotPose.getX(DistanceUnit.INCH);
         double dy = targetPose.getY(DistanceUnit.INCH) - robotPose.getY(DistanceUnit.INCH);
         if (!Double.isFinite(dx) || !Double.isFinite(dy)
@@ -222,7 +227,17 @@ public class Shooter implements SubsystemLifecycle {
      * @param allianceColor "BLUE" 或 "RED"
      */
     public void autoAim(String allianceColor) {
-        Pose2D robotPose = robot.odo.getPosition();
+        autoAim(robot.odo.getPosition(), allianceColor);
+    }
+
+    /**
+     * 与 {@link #autoAim(String)} 相同，但使用调用方传入的机器人位姿来选择目标并瞄准。
+     *
+     * @param robotPose     机器人在场地坐标系中的位姿（含朝向）
+     * @param allianceColor "BLUE" 或 "RED"
+     */
+    public void autoAim(Pose2D robotPose, String allianceColor) {
+        if (robotPose == null) return;
         String targetName = chooseTarget(robotPose.getX(DistanceUnit.INCH), allianceColor);
         Pose2D targetPose = getTargetPose(targetName);
         if (targetPose == null) return; // Maintain 或未知目标：保持当前角度
