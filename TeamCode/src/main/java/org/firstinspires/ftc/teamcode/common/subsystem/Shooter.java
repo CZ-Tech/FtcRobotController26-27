@@ -7,6 +7,7 @@ import static org.firstinspires.ftc.teamcode.common.Globals.ShooterP;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
@@ -55,6 +56,8 @@ public class Shooter implements SubsystemLifecycle {
     public static final double TURNNER_ZERO_OFFSET_DEG = 0.0;
     /** 目标角度变化小于该值时不再下发，避免舵机抖动。 */
     private static final double AIM_DEADBAND_DEG = 0.25;
+    /** 手动微调炮台时，每按一次 dpad 的归一化位置步长（0~1）。 */
+    public static final double TURNNER_MANUAL_STEP = 0.2;
 
     private Robot robot;
 
@@ -166,6 +169,31 @@ public class Shooter implements SubsystemLifecycle {
     public void setTurnnerPosition(@Param("targetPosition") double targetPosition){
         turnner.setPosition(targetPosition);
         turnnerPosition = targetPosition;
+    }
+
+    /**
+     * 用 dpad 手动转动炮台：每按一次 dpad up 逆时针转 {@link #TURNNER_MANUAL_STEP}，
+     * 每按一次 dpad down 顺时针转 {@link #TURNNER_MANUAL_STEP}。
+     * <p>步长是归一化位置（0~1）的增量，乘 {@link #TURNNER_DIRECTION} 换算为实际方向后
+     * 叠加到当前的 {@link #turnnerPosition}，并限制在 [0, 1] 内。需要在主循环中每轮调用一次。
+     *
+     * @param gamepad 读取 dpad up/down 的手柄
+     */
+    public void manualTurnner(Gamepad gamepad) {
+        if (gamepad == null) return;
+        boolean up = gamepad.dpadUpWasPressed();
+        boolean down = gamepad.dpadDownWasPressed();
+        if (up && !down) {
+            setTurnnerPosition(clampTurnnerPosition(
+                    turnnerPosition + TURNNER_MANUAL_STEP * TURNNER_DIRECTION));
+        } else if (down && !up) {
+            setTurnnerPosition(clampTurnnerPosition(
+                    turnnerPosition - TURNNER_MANUAL_STEP * TURNNER_DIRECTION));
+        }
+    }
+
+    private static double clampTurnnerPosition(double position) {
+        return Math.max(0.0, Math.min(1.0, position));
     }
 
     /**
