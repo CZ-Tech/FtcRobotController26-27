@@ -187,10 +187,10 @@ public class Shooter implements SubsystemLifecycle {
         boolean down = gamepad.dpadDownWasPressed();
         if (up && !down) {
             setTurnnerPosition(clampTurnnerPosition(
-                    turnnerPosition + 0.01 * TURNNER_DIRECTION));
+                    turnnerPosition + 0.2 * TURNNER_DIRECTION));
         } else if (down && !up) {
             setTurnnerPosition(clampTurnnerPosition(
-                    turnnerPosition - 0.01 * TURNNER_DIRECTION));
+                    turnnerPosition - 0.2 * TURNNER_DIRECTION));
         }
     }
 
@@ -285,18 +285,18 @@ public class Shooter implements SubsystemLifecycle {
         robot.telemetry.addData("Turret Pos", turnnerPosition);
     }
 
-    /** 四个目标的场地坐标（单位：英寸），当前为四个象限中心，便于测试。 */
+    /** 四个目标的场地坐标（单位：英寸）：BLUE 在 y=+12（I/II），RED 在 y=-12（III/IV）。 */
     private static Pose2D getTargetPose(String target) {
         if (target == null) return null;
         switch (target) {
             case "I":
-                return new Pose2D(DistanceUnit.INCH, 36, -36, AngleUnit.DEGREES, 0);
+                return new Pose2D(DistanceUnit.INCH, 20, 12, AngleUnit.DEGREES, 0);
             case "II":
-                return new Pose2D(DistanceUnit.INCH, -36, -36, AngleUnit.DEGREES, 0);
+                return new Pose2D(DistanceUnit.INCH, -20, 12, AngleUnit.DEGREES, 0);
             case "III":
-                return new Pose2D(DistanceUnit.INCH, -36, 36, AngleUnit.DEGREES, 0);
+                return new Pose2D(DistanceUnit.INCH, -20, -12, AngleUnit.DEGREES, 0);
             case "IV":
-                return new Pose2D(DistanceUnit.INCH, 36, 36, AngleUnit.DEGREES, 0);
+                return new Pose2D(DistanceUnit.INCH, 20, -12, AngleUnit.DEGREES, 0);
             default:
                 return null;
         }
