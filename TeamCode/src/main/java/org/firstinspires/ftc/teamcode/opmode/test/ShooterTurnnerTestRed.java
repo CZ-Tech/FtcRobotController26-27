@@ -48,6 +48,7 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
             telemetry.addLine("Shooter turnner test ready (RED)");
             telemetry.addLine("Left stick: move virtual robot (field X/Y)");
             telemetry.addLine("Right stick X: rotate virtual robot heading");
+            telemetry.addLine("Hold Cross: turnner position 0");
             telemetry.addData("Alliance", ALLIANCE_COLOR);
             telemetry.update();
 
@@ -63,7 +64,7 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
                         virtualY,
                         AngleUnit.DEGREES,
                         virtualHeadingDeg);
-                shooter.autoAim(virtualPose, ALLIANCE_COLOR);
+                handleCrossZero(shooter, virtualPose);
 
                 long nowNs = System.nanoTime();
                 double dtSec = (nowNs - lastUpdateNs) / 1_000_000_000.0;
@@ -94,11 +95,28 @@ public class ShooterTurnnerTestRed extends LinearOpMode {
                 telemetry.addData("Turnner Position", "%.4f", shooter.turnnerPosition);
                 telemetry.update();
 
+                shooter.manualTurnner(gamepad1);
+
                 idle();
+
             }
+
+
         } finally {
             shooter.Reset();
             shooter.onShutdown();
+        }
+    }
+
+    /**
+     * 按住 cross 键时把 turnner 舵机的归一化位置设置为 0 并暂停自动瞄准，
+     * 松开后恢复正常自动瞄准。
+     */
+    private void handleCrossZero(Shooter shooter, Pose2D virtualPose) {
+        if (gamepad1.cross) {
+            shooter.setTurnnerPosition(0.0);
+        } else {
+            shooter.autoAim(virtualPose, ALLIANCE_COLOR);
         }
     }
 
