@@ -56,8 +56,8 @@ public class Shooter implements SubsystemLifecycle {
     public static final double TURNNER_ZERO_OFFSET_DEG = 0.0;
     /** 目标角度变化小于该值时不再下发，避免舵机抖动。 */
     private static final double AIM_DEADBAND_DEG = 0.25;
-    /** 手动微调炮台时，每按一次 dpad 的归一化位置步长（0~1）。 */
-    public static final double TURNNER_MANUAL_STEP = 0.2;
+    /** 手动微调炮台时，每按一次 dpad 的归一化位置步长（0~1），当前对应舵机输出轴转一圈（360°）。 */
+    public static final double TURNNER_MANUAL_STEP = 360.0 / TURNNER_SERVO_RANGE_DEG;
 
     private Robot robot;
 
@@ -112,6 +112,8 @@ public class Shooter implements SubsystemLifecycle {
         turnner = robot.hardwareMap.get(ServoImplEx.class, Globals.turnner);
         setTurnnerPosition(0.5);
     }
+
+
 
     private void setShooterMode(DcMotor.RunMode mode) {
         if (shooterMode != mode) {
