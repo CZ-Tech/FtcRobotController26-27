@@ -40,11 +40,11 @@ public class Shooter implements SubsystemLifecycle {
     public double turnnerPosition = 0.5;
     /** 舵机中位：0.5 处炮台与车头同向。 */
     public static final double TURNNER_CENTER = 0.5;
-    /** 舵机输出轴总行程：4.5 圈 = 1620°（position 0→1 对应舵机转过的角度）。 */
-    public static final double TURNNER_SERVO_RANGE_DEG = 4.5 * 360.0;
+    /** 舵机输出轴总行程：5 圈 = 1800°（position 0→1 对应舵机转过的角度）。 */
+    public static final double TURNNER_SERVO_RANGE_DEG = 5.0 * 360.0;
     /** 舵机齿轮半径与炮台齿轮半径之比 11:12，外啮合齿轮减速且反向。 */
     public static final double TURNNER_GEAR_RATIO = 11.0 / 12.0;
-    /** 炮台总行程：舵机行程经 11:12 齿轮减速后的角度，1620° × 11/12 = 1485°。 */
+    /** 炮台总行程：舵机行程经 11:12 齿轮减速后的角度，1800° × 11/12 = 1650°。 */
     public static final double TURNNER_RANGE_DEG = TURNNER_SERVO_RANGE_DEG * TURNNER_GEAR_RATIO;
     /**
      * 舵机 position 增大时炮台的旋转方向：逆时针为 +1，顺时针为 -1。
@@ -187,10 +187,10 @@ public class Shooter implements SubsystemLifecycle {
         boolean down = gamepad.dpadDownWasPressed();
         if (up && !down) {
             setTurnnerPosition(clampTurnnerPosition(
-                    turnnerPosition + TURNNER_MANUAL_STEP * TURNNER_DIRECTION));
+                    turnnerPosition + 0.01 * TURNNER_DIRECTION));
         } else if (down && !up) {
             setTurnnerPosition(clampTurnnerPosition(
-                    turnnerPosition - TURNNER_MANUAL_STEP * TURNNER_DIRECTION));
+                    turnnerPosition - 0.01 * TURNNER_DIRECTION));
         }
     }
 
@@ -237,7 +237,7 @@ public class Shooter implements SubsystemLifecycle {
         double currentAngleDeg =
                 (turnnerPosition - TURNNER_CENTER) * TURNNER_RANGE_DEG * TURNNER_DIRECTION;
 
-        // 在炮台总行程（±TURNNER_RANGE_DEG/2，当前为 ±742.5°）内枚举所有与目标等价的角
+        // 在炮台总行程（±TURNNER_RANGE_DEG/2，当前为 ±825°）内枚举所有与目标等价的角
         // （相差 360° 整数倍），取与当前角度最接近的一个，即最短旋转方向。
         double halfRangeDeg = TURNNER_RANGE_DEG / 2.0;
         int minTurns = (int) Math.ceil((-halfRangeDeg - desiredTurretAngleDeg) / 360.0);
