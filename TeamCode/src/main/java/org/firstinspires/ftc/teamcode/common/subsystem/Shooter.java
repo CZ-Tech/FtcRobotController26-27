@@ -38,9 +38,17 @@ public class Shooter implements SubsystemLifecycle {
     private volatile DcMotor.RunMode shooterMode;
     private DcMotor.RunMode transferMode;
     public double turnnerPosition = 0.5;
-    /** 舵机中位：0.5 处炮台与车头同向。 */
-    public static final double TURNNER_CENTER = 0.5;
-    /** 舵机输出轴总行程：5 圈 = 1800°（position 0→1 对应舵机转过的角度）。 */
+    /** 舵机实际可用的硬件 position 下限：对应舵机输出轴 0°（归一化位置 0）。 */
+    public static final double TURNNER_SERVO_MIN_POSITION = 0.22;
+    /** 舵机实际可用的硬件 position 上限：对应舵机输出轴 5 圈（归一化位置 1）。 */
+    public static final double TURNNER_SERVO_MAX_POSITION = 0.78;
+    /** 舵机实际可用的硬件 position 宽度。 */
+    public static final double TURNNER_SERVO_POSITION_SPAN =
+            TURNNER_SERVO_MAX_POSITION - TURNNER_SERVO_MIN_POSITION;
+    /** 归一化中位：硬件行程中点，0.5 处炮台与车头同向。 */
+    public static final double TURNNER_CENTER =
+            (TURNNER_SERVO_MIN_POSITION + TURNNER_SERVO_MAX_POSITION) / 2.0;
+    /** 舵机输出轴总行程：5 圈 = 1800°（归一化 position 0→1 对应舵机转过的角度）。 */
     public static final double TURNNER_SERVO_RANGE_DEG = 5.0 * 360.0;
     /** 舵机齿轮半径与炮台齿轮半径之比 11:12，外啮合齿轮减速且反向。 */
     public static final double TURNNER_GEAR_RATIO = 11.0 / 12.0;
@@ -107,10 +115,11 @@ public class Shooter implements SubsystemLifecycle {
         transferItself.setDirection(Globals.TransferMotorDirection);
         transferItself.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         transferMode = DcMotor.RunMode.RUN_WITHOUT_ENCODER;
-        transferItself.setPower(0);
+
 
         turnner = robot.hardwareMap.get(ServoImplEx.class, Globals.turnner);
-        setTurnnerPosition(0.5);
+        turnner.setPosition(toServoPosition(TURNNER_CENTER));
+        turnnerPosition = TURNNER_CENTER;
     }
 
 
@@ -169,8 +178,15 @@ public class Shooter implements SubsystemLifecycle {
 
     @RemoteCommand
     public void setTurnnerPosition(@Param("targetPosition") double targetPosition){
-        turnner.setPosition(targetPosition);
+        targetPosition = clampTurnnerPosition(targetPosition);
+        turnner.setPosition(toServoPosition(targetPosition));
         turnnerPosition = targetPosition;
+    }
+
+    /** 把 0~1 的逻辑归一化位置映射为舵机实际可用的硬件 position（0.22 ~ 0.78）。 */
+    private static double toServoPosition(double normalizedPosition) {
+        return TURNNER_SERVO_MIN_POSITION
+                + normalizedPosition * TURNNER_SERVO_POSITION_SPAN;
     }
 
     /**
@@ -187,10 +203,10 @@ public class Shooter implements SubsystemLifecycle {
         boolean down = gamepad.dpadDownWasPressed();
         if (up && !down) {
             setTurnnerPosition(clampTurnnerPosition(
-                    turnnerPosition + 0.2 * TURNNER_DIRECTION));
+                    turnnerPosition + 0.01 * TURNNER_DIRECTION));
         } else if (down && !up) {
             setTurnnerPosition(clampTurnnerPosition(
-                    turnnerPosition - 0.2 * TURNNER_DIRECTION));
+                    turnnerPosition - 0.01 * TURNNER_DIRECTION));
         }
     }
 
