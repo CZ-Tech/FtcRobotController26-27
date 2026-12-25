@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.common.Globals;
 import org.firstinspires.ftc.teamcode.common.Robot;
 import org.firstinspires.ftc.teamcode.common.network.RemoteCommand;
 import org.firstinspires.ftc.teamcode.common.util.Param;
+import org.firstinspires.ftc.teamcode.opmode.teleop.Solo;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterMetadata;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
@@ -88,7 +89,7 @@ public class Cammera implements SubsystemLifecycle {
      *
      * @param AllianceColor "RED" 或 "BLUE"
      */
-    public boolean Shootable(String AllianceColor) {
+    public boolean Shootable(Solo.Alliance AllianceColor) {
         if (AllianceColor == null) return false;
 
         List<Integer> detectedTagIds = getDetectedTagIds();
@@ -109,7 +110,7 @@ public class Cammera implements SubsystemLifecycle {
 
         // 第二步：簇 -> 是否属于当前联盟
         for (String cluster : clusters) {
-            if (cluster.startsWith(AllianceColor)) return true;
+            if (cluster.startsWith(AllianceColor.toString())) return true;
         }
         return false;
     }

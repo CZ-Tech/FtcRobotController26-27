@@ -25,7 +25,7 @@ public class Solo extends RobotLinearOpMode {
     private static final double WHEEL_TEST_POWER = 0.25;
     private static final double SHOOTER_POWER_ADJUST_RATE = 0.1; // 每秒调节量
 
-    private String allianceColor = "BLUE";
+    protected Alliance allianceColor = Alliance.BLUE;
     private boolean ShooterOn = false;
     private boolean crossReverseActive = false;
     private double shooterPower = Shooter.SHOOT_POWER;
@@ -38,11 +38,20 @@ public class Solo extends RobotLinearOpMode {
     /** LT 按下时手动创建的延时线程；同一时刻只保留一个，松开时手动回收。 */
     private Thread shootThread = null;
 
-    public class SoloRED extends Solo{
+    @TeleOp(name = "Solo🔴RED", group = "TeleOp")
+    public static class SoloRED extends Solo{
         @Override
         public void runRobotOpMode(){
-            
+            allianceColor = Alliance.RED;
+            super.runRobotOpMode();
+        }
+    }
 
+    @TeleOp(name = "Solo🔵BLUE", group = "TeleOp")
+    public static class SoloBLUE extends Solo{
+        @Override
+        public void runRobotOpMode(){
+            allianceColor = Alliance.BLUE;
             super.runRobotOpMode();
         }
     }
@@ -64,7 +73,7 @@ public class Solo extends RobotLinearOpMode {
             telemetry.addLine("X=LF  Y=RF  A=LB  B=RB");
             telemetry.update();
 
-            robot.odo.resetPosAndIMU();
+            //robot.odo.resetPosAndIMU();
 
 
             waitForStart();
@@ -73,7 +82,7 @@ public class Solo extends RobotLinearOpMode {
 
             runWhileActive(() -> {
                 //↓上层部分///////////////////////////////////////////////////////////////////////////
-                robot.subsystem.shooter.autoAim(allianceColor); //自动保持瞄准
+                robot.subsystem.shooter.autoAim(allianceColor.toString()); //自动保持瞄准
                 /*
                     键位表
                     键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │    右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
@@ -235,4 +244,9 @@ public class Solo extends RobotLinearOpMode {
     }
     //Ciallo～ (∠・ω< )⌒★
     //我写得这么清晰还读不懂代码的是杂鱼吧~ zako~~ zako~~~
+
+
+    public enum Alliance {
+        RED, BLUE;
+    }
 }
