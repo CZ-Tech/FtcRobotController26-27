@@ -47,7 +47,6 @@ captures/
 .DS_Store
 
 # HTTPS certificate material (synced by Syncthing, not by Git)
-/cert.jwt
 /.cert-cache/
 
 # Keystore files
