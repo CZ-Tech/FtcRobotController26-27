@@ -1,8 +1,8 @@
 /**
  * fetchCert -- downloads the TLS certificate that the robot serves over HTTPS.
  *
- * Applied from the root build.gradle. The task is wired into every APK build (TeamCode) and into
- * MockRobot:run, so the certificate is refreshed every time the APK is built/installed.
+ * Applied from the root build.gradle. Runs automatically during IDE Gradle Sync
+ * (when -Didea.sync.active=true), on every APK build (TeamCode), and before MockRobot:run.
  *
  * Input : <repo>/cert.jwt   (override with env FTC_CERT_JWT_FILE). Not committed to Git.
  *         A JWT whose payload is
@@ -14,9 +14,8 @@
  * Reply : { "domain", "not_after", "days_left", "fingerprint_sha256", "fullchain", "privkey" }
  * Output: <repo>/.cert-cache/fullchain.pem, privkey.pem, info.json  (not committed to Git)
  *
- * This task NEVER fails the build. On any problem it logs an ERROR (or a WARNING when it falls
- * back to the previously cached certificate) and carries on; the robot then simply starts
- * without HTTPS (or with the cached certificate).
+ * This script NEVER fails Sync or the build. When offline or on any error it falls back to
+ * the previously cached certificate in .cert-cache (if present).
  */
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
@@ -126,12 +125,12 @@ def parseRequestText = { String text ->
     return [method: pieces[0].toUpperCase(Locale.ROOT), path: pieces[1], host: host, headers: headers]
 }
 
-def httpFetch = { Map req ->
+def httpFetch = { Map req, int connectTimeoutMs, int readTimeoutMs ->
     URL url = new URL("https://${req.host}${req.path}")
     HttpURLConnection connection = (HttpURLConnection) url.openConnection()
     connection.requestMethod = req.method
-    connection.connectTimeout = 15000
-    connection.readTimeout = 30000
+    connection.connectTimeout = connectTimeoutMs
+    connection.readTimeout = readTimeoutMs
     connection.setRequestProperty('Accept', 'application/json')
     req.headers.each { name, value ->
         // Host is derived from the URL; the rest of the request headers are replayed as-is.
@@ -152,7 +151,36 @@ def writeAtomically = { File target, String content ->
     Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
 }
 
-def fetchAndStore = {
+def hasCachedCert = {
+    return new File(certCacheDir, 'fullchain.pem').isFile() &&
+            new File(certCacheDir, 'privkey.pem').isFile()
+}
+
+def syncCacheFreshMs = 10L * 60L * 1000L
+
+def isSyncCacheFresh = {
+    if (!hasCachedCert()) return false
+    File infoFile = new File(certCacheDir, 'info.json')
+    if (!infoFile.isFile()) return false
+    try {
+        Object parsed = new JsonSlurper().parse(infoFile)
+        if (!(parsed instanceof Map)) return false
+        Map info = parsed as Map
+        long now = System.currentTimeMillis()
+        if (info.not_after instanceof Number && ((Number) info.not_after).longValue() * 1000L <= now) {
+            return false
+        }
+        if (info.fetchedAt instanceof Number) {
+            long ageMs = now - ((Number) info.fetchedAt).longValue()
+            return ageMs >= 0 && ageMs < syncCacheFreshMs
+        }
+    } catch (Throwable ignored) {
+        return false
+    }
+    return false
+}
+
+def fetchAndStore = { int connectTimeoutMs, int readTimeoutMs ->
     if (!certJwtFile.isFile()) {
         throw new FileNotFoundException("JWT file not found: ${certJwtFile}")
     }
@@ -163,7 +191,7 @@ def fetchAndStore = {
     Map req = parseRequestText(payload.request.toString())
 
     logger.lifecycle("[fetchCert] ${req.method} https://${req.host}${req.path}")
-    Map reply = httpFetch(req)
+    Map reply = httpFetch(req, connectTimeoutMs, readTimeoutMs)
     if (reply.status != 200) {
         String snippet = reply.body.length() > 300 ? reply.body.substring(0, 300) + '...' : reply.body
         throw new IOException("server answered HTTP ${reply.status}: ${snippet}")
@@ -196,28 +224,58 @@ def fetchAndStore = {
     }
 }
 
-// ---- task ----------------------------------------------------------------------------------
+def runFetchCert = { boolean isSync ->
+    String prefix = isSync ? '[fetchCert][sync]' : '[fetchCert]'
+    if (gradle.startParameter.offline) {
+        if (hasCachedCert()) {
+            logger.lifecycle("${prefix} Gradle offline mode: using cached certificate in ${certCacheDir}")
+        } else {
+            logger.warn("${prefix} Gradle offline mode and no cached certificate in ${certCacheDir}")
+        }
+        return
+    }
+    if (isSync) {
+        if (!certJwtFile.isFile()) {
+            logger.info("${prefix} ${certJwtFile.name} not found; skipping")
+            return
+        }
+        if (isSyncCacheFresh()) {
+            logger.lifecycle("${prefix} cached certificate is fresh; skipping network refresh")
+            return
+        }
+    }
+    try {
+        fetchAndStore(isSync ? 4000 : 5000, isSync ? 6000 : 10000)
+    } catch (Throwable t) {
+        boolean cached = hasCachedCert()
+        String message = "${prefix} could not obtain the HTTPS certificate: ${t.class.simpleName}: ${t.message}"
+        if (isSync) {
+            logger.warn(message)
+        } else {
+            logger.error(message)
+        }
+        if (cached) {
+            logger.warn("${prefix} Falling back to the previously cached certificate in ${certCacheDir}")
+        } else if (!isSync) {
+            logger.error("${prefix} No cached certificate either: the build continues, " +
+                    'the robot will serve HTTP only.')
+        }
+    }
+}
+
+// ---- task & sync hook ----------------------------------------------------------------------
 
 tasks.register('fetchCert') {
     group = 'build'
     description = 'Downloads the HTTPS certificate described by cert.jwt into .cert-cache (never fails the build).'
-    // Always refresh: the point is to pick up a renewed certificate on every deployment.
+    // Always refresh on build/deploy when online (falls back to .cert-cache when offline).
     outputs.upToDateWhen { false }
 
     doLast {
-        try {
-            fetchAndStore()
-        } catch (Throwable t) {
-            boolean cached = new File(certCacheDir, 'fullchain.pem').isFile() &&
-                    new File(certCacheDir, 'privkey.pem').isFile()
-            logger.error("[fetchCert] ERROR: could not obtain the HTTPS certificate: " +
-                    "${t.class.simpleName}: ${t.message}")
-            if (cached) {
-                logger.warn("[fetchCert] Falling back to the previously cached certificate in ${certCacheDir}")
-            } else {
-                logger.error('[fetchCert] No cached certificate either: the build continues, ' +
-                        'the robot will serve HTTP only.')
-            }
-        }
+        runFetchCert(false)
     }
+}
+
+if (System.getProperty('idea.sync.active')?.equalsIgnoreCase('true')) {
+    runFetchCert(true)
 }
