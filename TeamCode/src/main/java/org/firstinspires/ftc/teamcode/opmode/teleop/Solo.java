@@ -86,9 +86,9 @@ public class Solo extends RobotLinearOpMode {
                 //robot.subsystem.shooter.autoAim(allianceColor.toString()); //自动保持瞄准
                 /*
                     键位表
-                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │     右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
-                    ────┼─────────┼───────────────┼───────────────┼────────────────┼──────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
-                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │  按住上层全速反转   │puller store/down│  按住intaker │ 调发射功率(±0.1/s) │  重置车头朝向
+                    键位 │ 左右摇杆 │    左Bumper    │    左Trigger    │    Triangle    │      Cross       │     右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
+                    ────┼─────────┼───────────────┼────────────────┼────────────────┼──────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
+                    指令 │ 移动机器 │ 开关shooter预热 │ 按住开启transfer │ 按住手动transfer │  按住上层全速反转   │puller store/down│  按住intaker │ 调发射功率(±0.1/s) │  重置车头朝向
                  */
                 long nowNs = System.nanoTime();
                 double dtSec = (nowNs - lastLoopNs) / 1_000_000_000.0;
@@ -133,7 +133,6 @@ public class Solo extends RobotLinearOpMode {
                 if (gamepad1.cross) {
                     //反转部分
                     ShooterOn = false;
-                    robot.subsystem.commands.stopAutoShoot();
                     if (!crossReverseActive) {
                         robot.subsystem.intaker.setIntakePower(-1.0);
                         robot.subsystem.transfer.setPower(-1.0);
@@ -162,7 +161,7 @@ public class Solo extends RobotLinearOpMode {
                     if (ShooterOn && shooterPower != prevShooterPower) {
                         robot.subsystem.shooter.setPower(shooterPower);
                     }
-                    //Shooter控制：LB只开关预热，LT执行shoot()（开shooter+转500ms transfer）
+                    //Shooter控制：LB只开关预热，LT按住开启transfer、松开关闭
                     if (leftBumperPressed){
                         if (ShooterOn) {
                             robot.subsystem.shooter.stopShooter();
@@ -172,8 +171,8 @@ public class Solo extends RobotLinearOpMode {
                             ShooterOn = true;
                         }
                     }
-                    if (leftTriggerPressed) robot.subsystem.commands.startAutoShoot();//发射
-                    if (leftTriggerReleased) robot.subsystem.commands.stopAutoShoot();
+                    if (leftTriggerPressed) robot.subsystem.transfer.startTransfer();
+                    if (leftTriggerReleased) robot.subsystem.transfer.stopTransfer();
                     //↑发射部分-----------------------------------------------------------------------
 
                     //手动控制飞轮版本的transfer：按住Triangle开，松开停
