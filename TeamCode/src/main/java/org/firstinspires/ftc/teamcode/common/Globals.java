@@ -122,7 +122,7 @@ public class Globals {
     // TODO: 确认自己使用的里程计类型
     public static GoBildaPinpointDriver.GoBildaOdometryPods odoType = GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD;
     // 确认 odo 编码器方向，向前读数增加。
-    public static GoBildaPinpointDriver.EncoderDirection odoXDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
+    public static GoBildaPinpointDriver.EncoderDirection odoXDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED;
     // 确认 odo 编码器方向，向左读数增加。
     public static GoBildaPinpointDriver.EncoderDirection odoYDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
 
