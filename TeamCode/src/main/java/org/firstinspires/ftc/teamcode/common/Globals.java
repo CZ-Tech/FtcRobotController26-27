@@ -58,7 +58,7 @@ public class Globals {
     public static DcMotor.Direction RightFrontMotoDirection = DcMotor.Direction.FORWARD;
     public static DcMotor.Direction LeftBackMotorDirection = DcMotor.Direction.REVERSE;
     public static DcMotor.Direction RightBackMotorDirection = DcMotor.Direction.FORWARD;
-    public static DcMotorSimple.Direction IntakerMotorDirection = DcMotorSimple.Direction.REVERSE;
+    public static DcMotorSimple.Direction IntakerMotorDirection = DcMotorSimple.Direction.FORWARD;
     public static DcMotorSimple.Direction LeftShooterMotorDirection = DcMotorSimple.Direction.REVERSE;
     public static DcMotorSimple.Direction ShooterMotorDirection = DcMotorSimple.Direction.FORWARD;
     public static DcMotorSimple.Direction TransferMotorDirection = DcMotorSimple.Direction.REVERSE;
@@ -122,7 +122,7 @@ public class Globals {
     // TODO: 确认自己使用的里程计类型
     public static GoBildaPinpointDriver.GoBildaOdometryPods odoType = GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD;
     // 确认 odo 编码器方向，向前读数增加。
-    public static GoBildaPinpointDriver.EncoderDirection odoXDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED;
+    public static GoBildaPinpointDriver.EncoderDirection odoXDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
     // 确认 odo 编码器方向，向左读数增加。
     public static GoBildaPinpointDriver.EncoderDirection odoYDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
 
