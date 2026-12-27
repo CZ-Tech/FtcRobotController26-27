@@ -86,9 +86,9 @@ public class Solo extends RobotLinearOpMode {
                 //robot.subsystem.shooter.autoAim(allianceColor.toString()); //自动保持瞄准
                 /*
                     键位表
-                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │    右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
-                    ────┼─────────┼────────────────┼───────────────┼────────────────┼──────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
-                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ 按住上层全速反转  │ puller store/down│ 按住intaker │ 调发射功率(±0.1/s)│  重置车头朝向
+                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │     右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
+                    ────┼─────────┼───────────────┼───────────────┼────────────────┼──────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
+                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │  按住上层全速反转   │puller store/down│  按住intaker │ 调发射功率(±0.1/s) │  重置车头朝向
                  */
                 long nowNs = System.nanoTime();
                 double dtSec = (nowNs - lastLoopNs) / 1_000_000_000.0;

@@ -17,7 +17,7 @@ public class Globals {
     // ------------------------------------------------------------------
     // Debug / runtime
     // ------------------------------------------------------------------
-    public static boolean DEBUG = false;
+    public static boolean DEBUG = true;
     public static int PID_THREAD_Hz = 120;
 
     // ------------------------------------------------------------------
@@ -54,10 +54,10 @@ public class Globals {
     // Drivetrain
     // ------------------------------------------------------------------
 
-    public static DcMotor.Direction LeftFrontMotorDirection = DcMotor.Direction.FORWARD;
-    public static DcMotor.Direction RightFrontMotoDirection = DcMotor.Direction.REVERSE;
-    public static DcMotor.Direction LeftBackMotorDirection = DcMotor.Direction.FORWARD;
-    public static DcMotor.Direction RightBackMotorDirection = DcMotor.Direction.REVERSE;
+    public static DcMotor.Direction LeftFrontMotorDirection = DcMotor.Direction.REVERSE;
+    public static DcMotor.Direction RightFrontMotoDirection = DcMotor.Direction.FORWARD;
+    public static DcMotor.Direction LeftBackMotorDirection = DcMotor.Direction.REVERSE;
+    public static DcMotor.Direction RightBackMotorDirection = DcMotor.Direction.FORWARD;
     public static DcMotorSimple.Direction IntakerMotorDirection = DcMotorSimple.Direction.REVERSE;
     public static DcMotorSimple.Direction LeftShooterMotorDirection = DcMotorSimple.Direction.REVERSE;
     public static DcMotorSimple.Direction ShooterMotorDirection = DcMotorSimple.Direction.FORWARD;
