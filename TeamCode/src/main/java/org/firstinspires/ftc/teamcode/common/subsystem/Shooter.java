@@ -60,8 +60,8 @@ public class Shooter implements SubsystemLifecycle {
      * 实测反向时请翻转。
      */
     public static final double TURNNER_DIRECTION = -1.0;
-    /** 舵机位于 0.5 时炮台相对车头朝向的机械偏移（度，逆时针为正）。 */
-    public static final double TURNNER_ZERO_OFFSET_DEG = 0.0;
+    /** 舵机位于 0.5 时炮台相对车头朝向的机械偏移（度，逆时针为正）：归中时炮口逆时针偏 45°。 */
+    public static final double TURNNER_ZERO_OFFSET_DEG = 45.0;
     /** 目标角度变化小于该值时不再下发，避免舵机抖动。 */
     private static final double AIM_DEADBAND_DEG = 0.25;
     /** 手动微调炮台时，每按一次 dpad 的归一化位置步长（0~1），当前对应舵机输出轴转一圈（360°）。 */
