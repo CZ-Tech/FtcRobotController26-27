@@ -17,7 +17,7 @@ public class Globals {
     // ------------------------------------------------------------------
     // Debug / runtime
     // ------------------------------------------------------------------
-    public static boolean DEBUG = true;
+    public static boolean DEBUG = false;
     public static int PID_THREAD_Hz = 120;
 
     // ------------------------------------------------------------------
