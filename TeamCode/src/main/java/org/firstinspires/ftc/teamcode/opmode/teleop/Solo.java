@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.opmode.teleop;
 import android.util.Log;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -82,12 +83,12 @@ public class Solo extends RobotLinearOpMode {
 
             runWhileActive(() -> {
                 //↓上层部分///////////////////////////////////////////////////////////////////////////
-                robot.subsystem.shooter.autoAim(allianceColor.toString()); //自动保持瞄准
+                //robot.subsystem.shooter.autoAim(allianceColor.toString()); //自动保持瞄准
                 /*
                     键位表
-                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │    右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
-                    ────┼─────────┼────────────────┼───────────────┼────────────────┼──────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
-                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │ 按住上层全速反转  │ puller store/down│ 按住intaker │ 调发射功率(±0.1/s)│  重置车头朝向
+                    键位 │ 左右摇杆 │    左Bumper    │   左Trigger   │    Triangle    │      Cross       │     右Bumper     │  右Trigger  │   dpad up&down   │ Options+Share
+                    ────┼─────────┼───────────────┼───────────────┼────────────────┼──────────────────┼─────────────────┼─────────────┼──────────────────┼──────────────
+                    指令 │ 移动机器 │ 开关shooter预热 │ 发射(shoot()) │ 按住手动transfer │  按住上层全速反转   │puller store/down│  按住intaker │ 调发射功率(±0.1/s) │  重置车头朝向
                  */
                 long nowNs = System.nanoTime();
                 double dtSec = (nowNs - lastLoopNs) / 1_000_000_000.0;
@@ -124,6 +125,9 @@ public class Solo extends RobotLinearOpMode {
                     Shooter.SHOOT_POWER = Range.clip(shooterPower - SHOOTER_POWER_ADJUST_RATE * dtSec, 0.0, 1.0);
 
                 }
+
+                //左右 dpad 手动微调炮台（仿照 Shooter.manualTurnner，仅把 up/down 换成 left/right）--------
+                manualTurnner(gamepad1);
 
                 //按住Cross：所有上层电机（intaker、transfer、shooter）全速反转，松开停止
                 if (gamepad1.cross) {
@@ -163,8 +167,7 @@ public class Solo extends RobotLinearOpMode {
                         if (ShooterOn) {
                             robot.subsystem.shooter.stopShooter();
                             ShooterOn = false;
-                        }
-                        else {
+                        } else {
                             robot.subsystem.shooter.setPower(shooterPower);
                             ShooterOn = true;
                         }
@@ -224,6 +227,23 @@ public class Solo extends RobotLinearOpMode {
             if (robot.odoDrivetrain != null) {
                 robot.odoDrivetrain.stopMotor();
             }
+        }
+    }
+
+    /**
+     * 用左右 dpad 手动微调炮台：每按一次左/右 dpad，炮台逆/顺时针转 0.01 归一化位置。
+     * <p>与 {@link Shooter#manualTurnner(Gamepad)} 的实现一致，只是把 up/down 键换成了 left/right。</p>
+     */
+    private void manualTurnner(Gamepad gamepad) {
+        if (gamepad == null) return;
+        boolean left = gamepad.dpadLeftWasPressed();
+        boolean right = gamepad.dpadRightWasPressed();
+        if (left && !right) {
+            robot.subsystem.shooter.setTurnnerPosition(
+                    robot.subsystem.shooter.turnnerPosition + 0.01 * Shooter.TURNNER_DIRECTION);
+        } else if (right && !left) {
+            robot.subsystem.shooter.setTurnnerPosition(
+                    robot.subsystem.shooter.turnnerPosition - 0.01 * Shooter.TURNNER_DIRECTION);
         }
     }
 
